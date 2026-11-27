@@ -1,8 +1,23 @@
+import { BrowserRouter } from 'react-router-dom'
+import { AuthProvider } from '@/contexts/AuthContext'
+import { MonthProvider } from '@/contexts/MonthContext'
+import { ThemeProvider } from '@/contexts/ThemeContext'
+import { ToastProvider } from '@/contexts/ToastContext'
+import { AppRoutes } from '@/routes/AppRoutes'
+
 function App() {
   return (
-    <main>
-      <h1>Work Tracker</h1>
-    </main>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MonthProvider>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </MonthProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   )
 }
 

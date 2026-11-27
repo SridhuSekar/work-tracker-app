@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
+import { useToast } from '@/contexts/ToastContext'
+import {
+  createDropdownOption,
+  deleteDropdownOption,
+  ensureDefaultDropdownOptions,
+  updateDropdownOption,
+} from '@/services/settings/dropdownOptionsService'
+import type { DropdownCategory, DropdownOption } from '@/types/database'
+
+export function useDropdownOptions() {
+  const { user } = useAuth()
+  const { showToast } = useToast()
+  const [options, setOptions] = useState<DropdownOption[]>([])
+  const [loading, setLoading] = useState<boolean>(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const loadOptions = useCallback(async () => {
+    if (!user) {
+      setOptions([])
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      const data = await ensureDefaultDropdownOptions(user.id)
+      setOptions(data)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load dropdown options'
+      setError(msg)
+    } finally {
+      setLoading(false)
+    }
+  }, [user])
+
+  useEffect(() => {
+    void loadOptions()
+  }, [loadOptions])
+
+  const attendanceOptions = useMemo(
+    () =>
+      options
+        .filter((o) => o.category === 'attendance')
+        .sort((a, b) => a.sort_order - b.sort_order),
+    [options],
+  )
+
+  const taskStatusOptions = useMemo(
+    () =>
+      options
+        .filter((o) => o.category === 'task_status')
+        .sort((a, b) => a.sort_order - b.sort_order),
+    [options],
+  )
+
+  const addOption = async (category: DropdownCategory, label: string, color: string) => {
+    if (!user) return
+    const list = category === 'attendance' ? attendanceOptions : taskStatusOptions
+    const nextOrder = list.length > 0 ? Math.max(...list.map((o) => o.sort_order)) + 1 : 1
+    try {
+      const created = await createDropdownOption(user.id, {
+        category,
+        label,
+        color,
+        sort_order: nextOrder,
+      })
+      setOptions((prev) => [...prev, created])
+      showToast({ title: 'Option added', description: `"${created.label}" saved.`, variant: 'success' })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to add option'
+      showToast({ title: 'Could not add option', description: msg, variant: 'error' })
+      throw err
+    }
+  }
+
+  const editOption = async (
+    id: string,
+    payload: Partial<Pick<DropdownOption, 'label' | 'color' | 'sort_order'>>,
+  ) => {
+    if (!user) return
+    try {
+      const updated = await updateDropdownOption(id, user.id, payload)
+      setOptions((prev) => prev.map((item) => (item.id === id ? updated : item)))
+      showToast({ title: 'Option updated', variant: 'success' })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to update option'
+      showToast({ title: 'Could not update option', description: msg, variant: 'error' })
+      throw err
+    }
+  }
+
+  const removeOption = async (id: string) => {
+    if (!user) return
+    try {
+      await deleteDropdownOption(id, user.id)
+      setOptions((prev) => prev.filter((item) => item.id !== id))
+      showToast({ title: 'Option removed', variant: 'success' })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to delete option'
+      showToast({ title: 'Could not remove option', description: msg, variant: 'error' })
+      throw err
+    }
+  }
+
+  const getOptionColor = useCallback(
+    (category: DropdownCategory, label: string): string => {
+      const match = options.find(
+        (o) => o.category === category && o.label.toLowerCase() === label.toLowerCase(),
+      )
+      return match?.color ?? '#64748b'
+    },
+    [options],
+  )
+
+  return {
+    options,
+    attendanceOptions,
+    taskStatusOptions,
+    loading,
+    error,
+    reload: loadOptions,
+    addOption,
+    editOption,
+    removeOption,
+    getOptionColor,
+  }
+}

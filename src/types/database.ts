@@ -1,0 +1,65 @@
+export type DropdownCategory = 'attendance' | 'task_status'
+
+export interface Profile {
+  id: string
+  full_name: string | null
+  email: string | null
+  avatar_url: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface DropdownOption {
+  id: string
+  user_id: string
+  category: DropdownCategory
+  label: string
+  color: string
+  sort_order: number
+  is_default: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface AttendanceRecord {
+  id: string
+  user_id: string
+  attendance_date: string
+  status: string
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskRecord {
+  id: string
+  user_id: string
+  task_date: string
+  ticket_id: string | null
+  title: string
+  description: string | null
+  ticket_url: string | null
+  status: string
+  comments: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TaskAttachment {
+  id: string
+  task_id: string
+  user_id: string
+  file_name: string
+  file_path: string
+  file_type: string
+  file_size: number
+  created_at: string
+}
+
+export interface DefaultOptionSeed {
+  category: DropdownCategory
+  label: string
+  color: string
+  sort_order: number
+  is_default: boolean
+}
