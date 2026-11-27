@@ -3,6 +3,10 @@ import { endOfMonth, format, startOfMonth } from 'date-fns'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
+  cleanupTaskStorageObjects,
+  uploadTaskAttachments,
+} from '@/services/attachments/attachmentsService'
+import {
   deleteAttendance,
   fetchMonthlyAttendance,
   upsertAttendance,
@@ -89,19 +93,43 @@ export function useGrowthSheet(month: number, year: number) {
           ? prev.map((a) => (a.attendance_date === dateStr ? saved : a))
           : [...prev, saved]
       })
-      showToast({ title: 'Attendance updated', description: `${dateStr}: ${status}`, variant: 'success' })
+      showToast({
+        title: 'Attendance updated',
+        description: `${dateStr}: ${status}`,
+        variant: 'success',
+      })
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to update attendance'
       showToast({ title: 'Attendance update failed', description: msg, variant: 'error' })
     }
   }
 
-  const addTask = async (input: TaskInput) => {
+  const uploadFilesForTask = async (taskId: string, files: File[]) => {
+    if (!user || files.length === 0) return
+    const { uploaded, failed } = await uploadTaskAttachments(user.id, taskId, files)
+    if (uploaded.length > 0) {
+      showToast({
+        title: 'Screenshots uploaded',
+        description: `${uploaded.length} image(s) attached.`,
+        variant: 'success',
+      })
+    }
+    if (failed.length > 0) {
+      showToast({
+        title: 'Some attachments failed',
+        description: failed[0],
+        variant: 'error',
+      })
+    }
+  }
+
+  const addTask = async (input: TaskInput, files: File[] = []) => {
     if (!user) return
     try {
       const created = await createTask(user.id, input)
       setTasks((prev) => [...prev, created])
       showToast({ title: 'Task added', description: created.title, variant: 'success' })
+      await uploadFilesForTask(created.id, files)
       return created
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to add task'
@@ -110,12 +138,17 @@ export function useGrowthSheet(month: number, year: number) {
     }
   }
 
-  const editTask = async (taskId: string, input: Partial<TaskInput>) => {
+  const editTask = async (
+    taskId: string,
+    input: Partial<TaskInput>,
+    files: File[] = [],
+  ) => {
     if (!user) return
     try {
       const updated = await updateTask(taskId, user.id, input)
       setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)))
       showToast({ title: 'Task updated', description: updated.title, variant: 'success' })
+      await uploadFilesForTask(updated.id, files)
       return updated
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to update task'
@@ -127,6 +160,7 @@ export function useGrowthSheet(month: number, year: number) {
   const removeTask = async (taskId: string) => {
     if (!user) return
     try {
+      await cleanupTaskStorageObjects(taskId, user.id)
       await deleteTask(taskId, user.id)
       setTasks((prev) => prev.filter((t) => t.id !== taskId))
       showToast({ title: 'Task deleted', variant: 'success' })

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ImagePlus, Loader2, X } from 'lucide-react'
+import { TaskAttachmentsSection } from '@/components/growth-sheet/TaskAttachmentsSection'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,8 +19,16 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { useToast } from '@/contexts/ToastContext'
+import { validateImageFile } from '@/services/attachments/attachmentsService'
 import type { TaskInput } from '@/services/tasks/tasksService'
 import type { DropdownOption, TaskRecord } from '@/types/database'
+
+interface PendingImage {
+  id: string
+  file: File
+  previewUrl: string
+}
 
 interface TaskFormDialogProps {
   open: boolean
@@ -27,7 +36,7 @@ interface TaskFormDialogProps {
   initialDate: string
   task?: TaskRecord | null
   statusOptions: DropdownOption[]
-  onSubmit: (input: TaskInput) => Promise<void>
+  onSubmit: (input: TaskInput, files: File[]) => Promise<void>
 }
 
 export function TaskFormDialog({
@@ -38,6 +47,9 @@ export function TaskFormDialog({
   statusOptions,
   onSubmit,
 }: TaskFormDialogProps) {
+  const { showToast } = useToast()
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   const defaultStatus =
     statusOptions.find((o) => o.is_default)?.label ?? statusOptions[0]?.label ?? 'New'
 
@@ -48,12 +60,14 @@ export function TaskFormDialog({
   const [ticketUrl, setTicketUrl] = useState('')
   const [description, setDescription] = useState('')
   const [comments, setComments] = useState('')
+  const [pendingImages, setPendingImages] = useState<PendingImage[]>([])
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (!open) return
     setFormError(null)
+    setPendingImages([])
     if (task) {
       setTaskDate(task.task_date)
       setTicketId(task.ticket_id ?? '')
@@ -72,6 +86,45 @@ export function TaskFormDialog({
       setComments('')
     }
   }, [open, task, initialDate, defaultStatus])
+
+  useEffect(() => {
+    return () => {
+      for (const item of pendingImages) {
+        URL.revokeObjectURL(item.previewUrl)
+      }
+    }
+  }, [pendingImages])
+
+  const handleSelectFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (files.length === 0) return
+
+    const next: PendingImage[] = []
+    for (const file of files) {
+      const err = validateImageFile(file)
+      if (err) {
+        showToast({ title: 'Invalid image', description: err, variant: 'error' })
+        continue
+      }
+      next.push({
+        id: crypto.randomUUID(),
+        file,
+        previewUrl: URL.createObjectURL(file),
+      })
+    }
+    if (next.length > 0) {
+      setPendingImages((prev) => [...prev, ...next])
+    }
+  }
+
+  const removePendingImage = (id: string) => {
+    setPendingImages((prev) => {
+      const target = prev.find((p) => p.id === id)
+      if (target) URL.revokeObjectURL(target.previewUrl)
+      return prev.filter((p) => p.id !== id)
+    })
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -92,15 +145,18 @@ export function TaskFormDialog({
     setFormError(null)
     setSubmitting(true)
     try {
-      await onSubmit({
-        task_date: taskDate,
-        ticket_id: ticketId.trim() || null,
-        title: title.trim(),
-        status,
-        ticket_url: ticketUrl.trim() || null,
-        description: description.trim() || null,
-        comments: comments.trim() || null,
-      })
+      await onSubmit(
+        {
+          task_date: taskDate,
+          ticket_id: ticketId.trim() || null,
+          title: title.trim(),
+          status,
+          ticket_url: ticketUrl.trim() || null,
+          description: description.trim() || null,
+          comments: comments.trim() || null,
+        },
+        pendingImages.map((p) => p.file),
+      )
       onOpenChange(false)
     } catch {
       // Error toast is already surfaced by hook
@@ -115,7 +171,7 @@ export function TaskFormDialog({
         <DialogHeader>
           <DialogTitle>{task ? 'Edit Task' : 'Add Task'}</DialogTitle>
           <DialogDescription>
-            Record ticket details, action item, status, and implementation comments.
+            Record ticket details, action item, status, comments, and screenshots.
           </DialogDescription>
         </DialogHeader>
 
@@ -209,11 +265,65 @@ export function TaskFormDialog({
               Implementation Comments / RCA / PR Links
             </label>
             <Textarea
-              rows={5}
+              rows={4}
               placeholder="Implementation details, RCA/CA, testing notes, PR links..."
               value={comments}
               onChange={(e) => setComments(e.target.value)}
             />
+          </div>
+
+          {/* Existing attachments when editing */}
+          {task && <TaskAttachmentsSection taskId={task.id} allowUpload={false} />}
+
+          {/* Select new screenshots to upload on save */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-muted-foreground">
+                {task ? 'Add More Screenshots' : 'Screenshots (PNG, JPG, WEBP — max 5 MB)'}
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+                className="hidden"
+                onChange={handleSelectFiles}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 px-2.5 text-xs"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={submitting}
+              >
+                <ImagePlus className="h-3.5 w-3.5" />
+                <span>Attach Images</span>
+              </Button>
+            </div>
+
+            {pendingImages.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {pendingImages.map((img) => (
+                  <div key={img.id} className="relative overflow-hidden rounded-md border">
+                    <img
+                      src={img.previewUrl}
+                      alt={img.file.name}
+                      className="h-20 w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removePendingImage(img.id)}
+                      disabled={submitting}
+                      className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white hover:bg-black"
+                      aria-label={`Remove ${img.file.name}`}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <DialogFooter>

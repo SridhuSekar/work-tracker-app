@@ -151,11 +151,11 @@ export default function GrowthSheetPage() {
     setFormOpen(true)
   }
 
-  const handleFormSubmit = async (input: TaskInput) => {
+  const handleFormSubmit = async (input: TaskInput, files: File[]) => {
     if (editingTask) {
-      await editTask(editingTask.id, input)
+      await editTask(editingTask.id, input, files)
     } else {
-      await addTask(input)
+      await addTask(input, files)
     }
   }
 

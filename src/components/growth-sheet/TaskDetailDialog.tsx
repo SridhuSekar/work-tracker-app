@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
 import { Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react'
 import { StatusPill } from '@/components/growth-sheet/StatusPill'
+import { TaskAttachmentsSection } from '@/components/growth-sheet/TaskAttachmentsSection'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -85,6 +86,8 @@ export function TaskDetailDialog({
               </p>
             </div>
           )}
+
+          <TaskAttachmentsSection taskId={task.id} allowUpload />
 
           <div className="flex flex-wrap gap-4 border-t pt-3 text-xs text-muted-foreground">
             <span>Created: {format(new Date(task.created_at), 'MMM dd, yyyy HH:mm')}</span>
