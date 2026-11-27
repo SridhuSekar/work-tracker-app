@@ -2,6 +2,14 @@
 -- Growth Sheet: Row Level Security (RLS) & Private Storage Policies
 -- =============================================================================
 
+-- Grant table privileges to authenticated role (RLS enforces per-user row access)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.user_dropdown_options to authenticated;
+grant select, insert, update, delete on public.attendance to authenticated;
+grant select, insert, update, delete on public.tasks to authenticated;
+grant select, insert, update, delete on public.task_attachments to authenticated;
+
 -- Enable RLS on all user-owned tables
 alter table public.profiles enable row level security;
 alter table public.user_dropdown_options enable row level security;
