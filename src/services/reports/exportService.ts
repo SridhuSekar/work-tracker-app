@@ -1,0 +1,127 @@
+import { format } from 'date-fns'
+import jsPDF from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import * as XLSX from 'xlsx'
+import type { DashboardSummary, DistributionSlice } from '@/services/reports/reportUtils'
+import type { AttendanceRecord, TaskRecord } from '@/types/database'
+
+interface ExportPayload {
+  monthLabel: string
+  summary: DashboardSummary
+  attendanceSummary: DistributionSlice[]
+  attendanceByDate: Map<string, AttendanceRecord>
+  tasks: TaskRecord[]
+}
+
+export function exportReportToExcel(payload: ExportPayload) {
+  const workbook = XLSX.utils.book_new()
+
+  const summaryRows = [
+    ['Growth Sheet Monthly Report', payload.monthLabel],
+    [],
+    ['Metric', 'Count'],
+    ['Total Working Days', payload.summary.totalWorkingDays],
+    ['Days Worked', payload.summary.daysWorked],
+    ['Leave Days', payload.summary.leaveDays],
+    ['Holidays', payload.summary.holidays],
+    ['Total Tasks', payload.summary.totalTasks],
+    ['Completed Tasks', payload.summary.completedTasks],
+    ['In Progress Tasks', payload.summary.inProgressTasks],
+    ['On Hold Tasks', payload.summary.onHoldTasks],
+    ['Blocked Tasks', payload.summary.blockedTasks],
+    [],
+    ['Attendance Breakdown', 'Days'],
+    ...payload.attendanceSummary.map((item) => [item.name, item.value]),
+  ]
+
+  const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows)
+  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary')
+
+  const taskRows = payload.tasks.map((task) => ({
+    Date: task.task_date,
+    Attendance: payload.attendanceByDate.get(task.task_date)?.status ?? '-',
+    'Ticket ID': task.ticket_id ?? '-',
+    'Action Item': task.title,
+    Status: task.status,
+    'Ticket Link': task.ticket_url ?? '-',
+    Description: task.description ?? '',
+    Comments: task.comments ?? '',
+  }))
+
+  const tasksSheet = XLSX.utils.json_to_sheet(
+    taskRows.length > 0
+      ? taskRows
+      : [{ Date: '-', Attendance: '-', 'Ticket ID': '-', 'Action Item': 'No tasks recorded', Status: '-' }],
+  )
+  XLSX.utils.book_append_sheet(workbook, tasksSheet, 'Daily Tasks')
+
+  const fileSlug = payload.monthLabel.toLowerCase().replace(/\s+/g, '-')
+  XLSX.writeFile(workbook, `growth-sheet-${fileSlug}.xlsx`)
+}
+
+export function exportReportToPdf(payload: ExportPayload) {
+  const doc = new jsPDF({ orientation: 'landscape' })
+
+  doc.setFontSize(16)
+  doc.text(`Growth Sheet Report — ${payload.monthLabel}`, 14, 16)
+  doc.setFontSize(10)
+  doc.text(`Generated on ${format(new Date(), 'MMM dd, yyyy HH:mm')}`, 14, 22)
+
+  autoTable(doc, {
+    startY: 28,
+    head: [
+      [
+        'Working Days',
+        'Days Worked',
+        'Leave Days',
+        'Holidays',
+        'Total Tasks',
+        'Completed',
+        'In Progress',
+        'On Hold',
+        'Blocked',
+      ],
+    ],
+    body: [
+      [
+        payload.summary.totalWorkingDays,
+        payload.summary.daysWorked,
+        payload.summary.leaveDays,
+        payload.summary.holidays,
+        payload.summary.totalTasks,
+        payload.summary.completedTasks,
+        payload.summary.inProgressTasks,
+        payload.summary.onHoldTasks,
+        payload.summary.blockedTasks,
+      ],
+    ],
+    styles: { fontSize: 9 },
+  })
+
+  const afterSummaryY =
+    (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 52
+
+  autoTable(doc, {
+    startY: afterSummaryY + 8,
+    head: [['Date', 'Attendance', 'Ticket ID', 'Action Item', 'Status', 'Comments']],
+    body:
+      payload.tasks.length > 0
+        ? payload.tasks.map((t) => [
+            t.task_date,
+            payload.attendanceByDate.get(t.task_date)?.status ?? '-',
+            t.ticket_id ?? '-',
+            t.title,
+            t.status,
+            (t.comments ?? '').slice(0, 140),
+          ])
+        : [['-', '-', '-', 'No tasks recorded for this month', '-', '-']],
+    styles: { fontSize: 8, cellPadding: 2.5 },
+    columnStyles: {
+      3: { cellWidth: 75 },
+      5: { cellWidth: 95 },
+    },
+  })
+
+  const fileSlug = payload.monthLabel.toLowerCase().replace(/\s+/g, '-')
+  doc.save(`growth-sheet-${fileSlug}.pdf`)
+}
