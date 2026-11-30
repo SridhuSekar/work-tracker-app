@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { AlertCircle, ClipboardCheck, Loader2 } from 'lucide-react'
+import { AlertCircle, Loader2 } from 'lucide-react'
+import { AppLogo } from '@/components/common/AppLogo'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { isSupabaseConfigured } from '@/config/supabase'
@@ -23,11 +24,17 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <ClipboardCheck className="h-5 w-5" />
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+            <AppLogo className="h-9 w-9" />
           </div>
-          <CardTitle className="text-xl">Work Tracker - Growth Sheet</CardTitle>
-          <CardDescription>Track Your Work. Measure Your Progress.</CardDescription>
+          <CardTitle className="text-xl font-bold tracking-tight">
+            <span className="text-slate-600 dark:text-slate-300">Work Tracker</span>{' '}
+            <span className="font-normal text-muted-foreground">—</span>{' '}
+            <span className="text-primary">Growth Sheet</span>
+          </CardTitle>
+          <CardDescription className="text-sm font-medium">
+            Track Your Work. Measure Your Progress.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!isSupabaseConfigured && (

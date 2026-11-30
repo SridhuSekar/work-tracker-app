@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { PublicOnlyRoute } from '@/components/auth/PublicOnlyRoute'
-import { Skeleton } from '@/components/ui/skeleton'
+import { MainLoader } from '@/components/common/MainLoader'
 import { AppLayout } from '@/layouts/AppLayout'
 import { getLandingPage } from '@/utils/preferences'
 
@@ -13,12 +13,7 @@ const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'))
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
 
 function PageFallback() {
-  return (
-    <div className="space-y-4">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-40 w-full" />
-    </div>
-  )
+  return <MainLoader label="Loading page..." />
 }
 
 function LandingRedirect() {

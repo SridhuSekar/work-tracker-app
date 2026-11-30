@@ -62,6 +62,12 @@ function getContrastForeground(hex: string): string {
   return luminance > 0.6 ? '#09090b' : '#ffffff'
 }
 
+function buildFaviconDataUrl(accent: string, mode: ThemeMode): string {
+  const areaFill = mode === 'dark' ? '#94a3b8' : '#64748b'
+  const svg = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><mask id="m"><rect width="64" height="64" fill="white"/><path d="M4 57L26 34L34 42L51 19" stroke="black" stroke-width="12" stroke-linecap="round" stroke-linejoin="miter"/><polygon points="60,8 41,15 54,28" fill="black"/></mask></defs><g mask="url(#m)" stroke="${accent}" stroke-width="3.8" stroke-linecap="round"><rect x="6" y="8" width="42" height="44" rx="4.5"/><line x1="20" y1="8" x2="20" y2="52"/><line x1="34" y1="8" x2="34" y2="52"/><line x1="6" y1="22.5" x2="48" y2="22.5"/><line x1="6" y1="37" x2="48" y2="37"/></g><path d="M14.5 53.5L26 41.5L34 49.5L48.5 31V49C48.5 51.4853 46.4853 53.5 44 53.5H14.5Z" fill="${areaFill}" fill-opacity="0.85"/><path d="M6.5 54.5L26 34L34 42L51.5 18.5" stroke="${accent}" stroke-width="5.5" stroke-linecap="butt" stroke-linejoin="miter"/><polygon points="58.5,9.5 42.5,16 53.5,26" fill="${accent}"/></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { profile, updatePreferences } = useAuth()
   const { showToast } = useToast()
@@ -95,6 +101,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.setProperty('--ring', accentColor)
     localStorage.setItem(ACCENT_STORAGE_KEY, accentColor)
   }, [accentColor])
+
+  useEffect(() => {
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (iconLink) {
+      iconLink.href = buildFaviconDataUrl(accentColor, theme)
+    }
+  }, [accentColor, theme])
 
   useEffect(() => {
     localStorage.setItem(BG_STORAGE_KEY, backgroundStyle)

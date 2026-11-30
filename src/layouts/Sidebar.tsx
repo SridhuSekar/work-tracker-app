@@ -5,10 +5,9 @@ import {
   FileBarChart2,
   Settings,
   X,
-  ClipboardCheck,
   PanelLeftClose,
-  PanelLeftOpen,
 } from 'lucide-react'
+import { AppLogo } from '@/components/common/AppLogo'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { useTheme } from '@/contexts/ThemeContext'
 import { cn } from '@/utils/cn'
@@ -58,12 +57,12 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
           )}
         >
           <div className={cn('flex items-center gap-2.5', collapsed && 'lg:hidden')}>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <ClipboardCheck className="h-4 w-4" />
-            </div>
+            <AppLogo className="h-9 w-9 shrink-0" />
             <div>
-              <p className="text-sm font-semibold leading-none tracking-tight">Work Tracker</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Growth Sheet</p>
+              <p className="text-[15px] font-bold leading-none tracking-tight text-slate-600 dark:text-slate-300">
+                Work Tracker
+              </p>
+              <p className="mt-1 text-xs font-semibold leading-none text-primary">Growth Sheet</p>
             </div>
           </div>
 
@@ -71,11 +70,14 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="hidden rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground lg:inline-flex"
+              className={cn(
+                'hidden rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground lg:inline-flex',
+                collapsed ? 'p-1' : 'p-1.5',
+              )}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
               {collapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
+                <AppLogo className="h-7 w-7" />
               ) : (
                 <PanelLeftClose className="h-4 w-4" />
               )}
