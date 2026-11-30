@@ -17,6 +17,7 @@ import { useDropdownOptions } from '@/hooks/useDropdownOptions'
 import type { DropdownCategory, DropdownOption } from '@/types/database'
 
 const DATE_FORMAT_STORAGE_KEY = 'growth-sheet-date-format'
+const DEFAULT_MONTH_PREF_KEY = 'growth-sheet-default-month'
 
 interface OptionSectionProps {
   title: string
@@ -206,10 +207,18 @@ export default function SettingsPage() {
   const [dateFormat, setDateFormat] = useState<string>(
     () => localStorage.getItem(DATE_FORMAT_STORAGE_KEY) || 'MMM dd, yyyy',
   )
+  const [defaultMonthPref, setDefaultMonthPref] = useState<string>(
+    () => localStorage.getItem(DEFAULT_MONTH_PREF_KEY) || 'current',
+  )
 
   const handleDateFormatChange = (value: string) => {
     setDateFormat(value)
     localStorage.setItem(DATE_FORMAT_STORAGE_KEY, value)
+  }
+
+  const handleDefaultMonthChange = (value: string) => {
+    setDefaultMonthPref(value)
+    localStorage.setItem(DEFAULT_MONTH_PREF_KEY, value)
   }
 
   const displayName =
@@ -261,7 +270,7 @@ export default function SettingsPage() {
             <CardTitle>Application Preferences</CardTitle>
             <CardDescription>Customize display theme and date formatting.</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
+          <CardContent className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">Theme</label>
               <Select value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
@@ -284,6 +293,18 @@ export default function SettingsPage() {
                   <SelectItem value="MMM dd, yyyy">Nov 27, 2026</SelectItem>
                   <SelectItem value="dd/MM/yyyy">27/11/2026</SelectItem>
                   <SelectItem value="yyyy-MM-dd">2026-11-27</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Default Month</label>
+              <Select value={defaultMonthPref} onValueChange={handleDefaultMonthChange}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="current">Current Month</SelectItem>
+                  <SelectItem value="previous">Previous Month</SelectItem>
                 </SelectContent>
               </Select>
             </div>

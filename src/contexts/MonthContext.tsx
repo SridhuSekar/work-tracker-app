@@ -12,10 +12,16 @@ interface MonthContextValue {
 
 const MonthContext = createContext<MonthContextValue | undefined>(undefined)
 
+const DEFAULT_MONTH_PREF_KEY = 'growth-sheet-default-month'
+
 export function MonthProvider({ children }: { children: ReactNode }) {
   const now = new Date()
-  const [month, setMonth] = useState<number>(now.getMonth())
-  const [year, setYear] = useState<number>(now.getFullYear())
+  const pref = localStorage.getItem(DEFAULT_MONTH_PREF_KEY)
+  const initialDate =
+    pref === 'previous' ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : now
+
+  const [month, setMonth] = useState<number>(initialDate.getMonth())
+  const [year, setYear] = useState<number>(initialDate.getFullYear())
 
   const setMonthYear = (newMonth: number, newYear: number) => {
     setMonth(newMonth)
