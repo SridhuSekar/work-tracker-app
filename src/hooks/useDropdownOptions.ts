@@ -55,9 +55,22 @@ export function useDropdownOptions() {
     [options],
   )
 
+  const taskTypeOptions = useMemo(
+    () =>
+      options
+        .filter((o) => o.category === 'task_type')
+        .sort((a, b) => a.sort_order - b.sort_order),
+    [options],
+  )
+
   const addOption = async (category: DropdownCategory, label: string, color: string) => {
     if (!user) return
-    const list = category === 'attendance' ? attendanceOptions : taskStatusOptions
+    const list =
+      category === 'attendance'
+        ? attendanceOptions
+        : category === 'task_status'
+          ? taskStatusOptions
+          : taskTypeOptions
     const nextOrder = list.length > 0 ? Math.max(...list.map((o) => o.sort_order)) + 1 : 1
     try {
       const created = await createDropdownOption(user.id, {
@@ -118,6 +131,7 @@ export function useDropdownOptions() {
     options,
     attendanceOptions,
     taskStatusOptions,
+    taskTypeOptions,
     loading,
     error,
     reload: loadOptions,

@@ -178,6 +178,10 @@ export function useGrowthSheet(month: number, year: number) {
       title: `${task.title} (Copy)`,
       description: task.description,
       ticket_url: task.ticket_url,
+      task_type: task.task_type,
+      labels: task.labels ?? [],
+      frontend_pr_url: task.frontend_pr_url,
+      backend_pr_url: task.backend_pr_url,
       status: task.status,
       comments: task.comments,
     })

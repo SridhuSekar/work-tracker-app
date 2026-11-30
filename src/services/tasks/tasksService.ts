@@ -1,12 +1,44 @@
 import { supabase } from '@/config/supabase'
 import type { TaskRecord } from '@/types/database'
 
+export const TASK_LABEL_OPTIONS = ['Frontend', 'Backend'] as const
+export const DEFAULT_LABELS_STORAGE_KEY = 'growth-sheet-default-labels'
+export const DEFAULT_TASK_TYPE_STORAGE_KEY = 'growth-sheet-default-task-type'
+
+export function getDefaultTaskType(): string | null {
+  return localStorage.getItem(DEFAULT_TASK_TYPE_STORAGE_KEY)
+}
+
+export function setDefaultTaskType(taskType: string): void {
+  localStorage.setItem(DEFAULT_TASK_TYPE_STORAGE_KEY, taskType)
+}
+
+export function getDefaultTaskLabels(): string[] {
+  try {
+    const raw = localStorage.getItem(DEFAULT_LABELS_STORAGE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter((item): item is string => typeof item === 'string')
+  } catch {
+    return []
+  }
+}
+
+export function setDefaultTaskLabels(labels: string[]): void {
+  localStorage.setItem(DEFAULT_LABELS_STORAGE_KEY, JSON.stringify(labels))
+}
+
 export interface TaskInput {
   task_date: string
   ticket_id?: string | null
   title: string
   description?: string | null
   ticket_url?: string | null
+  task_type?: string | null
+  labels?: string[]
+  frontend_pr_url?: string | null
+  backend_pr_url?: string | null
   status: string
   comments?: string | null
 }
@@ -39,6 +71,10 @@ export async function createTask(userId: string, input: TaskInput): Promise<Task
       title: input.title.trim(),
       description: input.description?.trim() || null,
       ticket_url: input.ticket_url?.trim() || null,
+      task_type: input.task_type?.trim() || null,
+      labels: input.labels ?? [],
+      frontend_pr_url: input.frontend_pr_url?.trim() || null,
+      backend_pr_url: input.backend_pr_url?.trim() || null,
       status: input.status,
       comments: input.comments?.trim() || null,
     })
@@ -54,12 +90,18 @@ export async function updateTask(
   userId: string,
   input: Partial<TaskInput>,
 ): Promise<TaskRecord> {
-  const updates: Record<string, string | null> = {}
+  const updates: Record<string, string | string[] | null> = {}
   if (input.task_date !== undefined) updates.task_date = input.task_date
   if (input.ticket_id !== undefined) updates.ticket_id = input.ticket_id?.trim() || null
   if (input.title !== undefined) updates.title = input.title.trim()
   if (input.description !== undefined) updates.description = input.description?.trim() || null
   if (input.ticket_url !== undefined) updates.ticket_url = input.ticket_url?.trim() || null
+  if (input.task_type !== undefined) updates.task_type = input.task_type?.trim() || null
+  if (input.labels !== undefined) updates.labels = input.labels
+  if (input.frontend_pr_url !== undefined)
+    updates.frontend_pr_url = input.frontend_pr_url?.trim() || null
+  if (input.backend_pr_url !== undefined)
+    updates.backend_pr_url = input.backend_pr_url?.trim() || null
   if (input.status !== undefined) updates.status = input.status
   if (input.comments !== undefined) updates.comments = input.comments?.trim() || null
 

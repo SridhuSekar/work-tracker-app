@@ -14,6 +14,11 @@ export const DEFAULT_DROPDOWN_OPTIONS: DefaultOptionSeed[] = [
   { category: 'task_status', label: 'Completed', color: '#15803d', sort_order: 3, is_default: false },
   { category: 'task_status', label: 'Hold', color: '#eab308', sort_order: 4, is_default: false },
   { category: 'task_status', label: 'Blocked', color: '#b91c1c', sort_order: 5, is_default: false },
+  { category: 'task_type', label: 'Task', color: '#2563eb', sort_order: 1, is_default: true },
+  { category: 'task_type', label: 'Improvement', color: '#0ea5e9', sort_order: 2, is_default: false },
+  { category: 'task_type', label: 'Bug', color: '#ef4444', sort_order: 3, is_default: false },
+  { category: 'task_type', label: 'Feature', color: '#8b5cf6', sort_order: 4, is_default: false },
+  { category: 'task_type', label: 'Sub Task', color: '#14b8a6', sort_order: 5, is_default: false },
 ]
 
 export async function fetchDropdownOptions(userId: string): Promise<DropdownOption[]> {
@@ -30,9 +35,15 @@ export async function fetchDropdownOptions(userId: string): Promise<DropdownOpti
 
 export async function ensureDefaultDropdownOptions(userId: string): Promise<DropdownOption[]> {
   const existing = await fetchDropdownOptions(userId)
-  if (existing.length > 0) return existing
+  const existingCategories = new Set(existing.map((o) => o.category))
 
-  const rows = DEFAULT_DROPDOWN_OPTIONS.map((item) => ({
+  const missingDefaults = DEFAULT_DROPDOWN_OPTIONS.filter(
+    (item) => !existingCategories.has(item.category),
+  )
+
+  if (missingDefaults.length === 0) return existing
+
+  const rows = missingDefaults.map((item) => ({
     user_id: userId,
     ...item,
   }))
@@ -43,7 +54,7 @@ export async function ensureDefaultDropdownOptions(userId: string): Promise<Drop
     .select('*')
 
   if (error) throw error
-  return (data ?? []).sort((a, b) => a.sort_order - b.sort_order)
+  return [...existing, ...(data ?? [])].sort((a, b) => a.sort_order - b.sort_order)
 }
 
 export async function createDropdownOption(

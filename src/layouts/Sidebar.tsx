@@ -6,12 +6,16 @@ import {
   Settings,
   X,
   ClipboardCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
 interface SidebarProps {
   open: boolean
+  collapsed: boolean
   onClose: () => void
+  onToggleCollapse: () => void
 }
 
 const navItems = [
@@ -21,7 +25,7 @@ const navItems = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
-export function Sidebar({ open, onClose }: SidebarProps) {
+export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarProps) {
   return (
     <>
       {open && (
@@ -34,20 +38,40 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r bg-card transition-transform duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col overflow-hidden border-r bg-card transition-[width,transform] duration-200 lg:static lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
+          collapsed ? 'w-64 lg:w-16' : 'w-64',
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b px-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <div
+          className={cn(
+            'flex h-16 shrink-0 items-center border-b px-4',
+            collapsed ? 'lg:justify-center lg:px-2' : 'justify-between',
+          )}
+        >
+          <div className={cn('flex items-center gap-2.5', collapsed && 'lg:hidden')}>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <ClipboardCheck className="h-4 w-4" />
             </div>
             <div>
-              <p className="text-sm font-semibold leading-none tracking-tight">Growth Sheet</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Work Tracker</p>
+              <p className="text-sm font-semibold leading-none tracking-tight">Work Tracker</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">Growth Sheet</p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="hidden rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground lg:inline-flex"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
+          </button>
 
           <button
             type="button"
@@ -59,15 +83,17 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
+        <nav className="flex-1 space-y-1 p-2.5" aria-label="Main navigation">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               onClick={onClose}
+              title={collapsed ? label : undefined}
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  collapsed && 'lg:justify-center lg:px-0',
                   isActive
                     ? 'bg-primary/10 text-primary'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -75,12 +101,12 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               }
             >
               <Icon className="h-4 w-4 shrink-0" />
-              <span>{label}</span>
+              <span className={cn('truncate', collapsed && 'lg:hidden')}>{label}</span>
             </NavLink>
           ))}
         </nav>
 
-        <div className="border-t p-4">
+        <div className={cn('shrink-0 border-t p-4', collapsed && 'lg:hidden')}>
           <p className="text-xs text-muted-foreground">Track Your Work. Measure Your Progress.</p>
         </div>
       </aside>

@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/contexts/AuthContext'
+import { getLandingPage } from '@/utils/preferences'
 
 export function PublicOnlyRoute() {
   const { session, loading } = useAuth()
@@ -14,7 +15,7 @@ export function PublicOnlyRoute() {
   }
 
   if (session) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={getLandingPage()} replace />
   }
 
   return <Outlet />

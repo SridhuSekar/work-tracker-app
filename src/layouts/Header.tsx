@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { format } from 'date-fns'
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   LogOut,
@@ -23,13 +25,20 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useMonthContext } from '@/contexts/MonthContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useToast } from '@/contexts/ToastContext'
+import { cn } from '@/utils/cn'
+
+const SHORT_MONTHS = Array.from({ length: 12 }, (_, idx) =>
+  format(new Date(2026, idx, 1), 'MMM'),
+)
 
 interface HeaderProps {
   onMenuClick: () => void
 }
 
 export function Header({ onMenuClick }: HeaderProps) {
-  const { month, year, goToPreviousMonth, goToNextMonth } = useMonthContext()
+  const { month, year, setMonthYear, goToPreviousMonth, goToNextMonth } = useMonthContext()
+  const [monthMenuOpen, setMonthMenuOpen] = useState(false)
+  const [pickerYear, setPickerYear] = useState(year)
   const { theme, toggleTheme } = useTheme()
   const { user, profile, logout } = useAuth()
   const { showToast } = useToast()
@@ -59,7 +68,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6">
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"
@@ -81,9 +90,91 @@ export function Header({ onMenuClick }: HeaderProps) {
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="min-w-[120px] text-center text-sm font-medium">
-            {activeMonthLabel}
-          </span>
+          <DropdownMenu
+            open={monthMenuOpen}
+            onOpenChange={(open) => {
+              if (open) setPickerYear(year)
+              setMonthMenuOpen(open)
+            }}
+          >
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 min-w-[136px] gap-1.5 px-2 text-sm font-medium"
+                aria-label="Select month and year"
+              >
+                <span>{activeMonthLabel}</span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="center" className="w-60 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => setPickerYear((y) => y - 1)}
+                  aria-label="Previous year"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-sm font-semibold">{pickerYear}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => setPickerYear((y) => y + 1)}
+                  aria-label="Next year"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {SHORT_MONTHS.map((label, idx) => {
+                  const isSelected = idx === month && pickerYear === year
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => {
+                        setMonthYear(idx, pickerYear)
+                        setMonthMenuOpen(false)
+                      }}
+                      className={cn(
+                        'rounded-md py-1.5 text-xs font-medium transition-colors cursor-pointer',
+                        isSelected
+                          ? 'bg-primary text-primary-foreground'
+                          : 'hover:bg-accent hover:text-accent-foreground',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="mt-2 border-t pt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-full text-xs"
+                  onClick={() => {
+                    const now = new Date()
+                    setMonthYear(now.getMonth(), now.getFullYear())
+                    setMonthMenuOpen(false)
+                  }}
+                >
+                  Jump to Current Month
+                </Button>
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             variant="ghost"
             size="icon"

@@ -26,7 +26,7 @@ export default function LoginPage() {
           <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <ClipboardCheck className="h-5 w-5" />
           </div>
-          <CardTitle className="text-xl">Growth Sheet</CardTitle>
+          <CardTitle className="text-xl">Work Tracker - Growth Sheet</CardTitle>
           <CardDescription>Track Your Work. Measure Your Progress.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

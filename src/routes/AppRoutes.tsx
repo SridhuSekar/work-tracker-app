@@ -4,6 +4,7 @@ import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { PublicOnlyRoute } from '@/components/auth/PublicOnlyRoute'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppLayout } from '@/layouts/AppLayout'
+import { getLandingPage } from '@/utils/preferences'
 
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage'))
@@ -18,6 +19,10 @@ function PageFallback() {
       <Skeleton className="h-40 w-full" />
     </div>
   )
+}
+
+function LandingRedirect() {
+  return <Navigate to={getLandingPage()} replace />
 }
 
 export function AppRoutes() {
@@ -37,8 +42,8 @@ export function AppRoutes() {
           </Route>
         </Route>
 
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<LandingRedirect />} />
+        <Route path="*" element={<LandingRedirect />} />
       </Routes>
     </Suspense>
   )

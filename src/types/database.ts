@@ -1,4 +1,4 @@
-export type DropdownCategory = 'attendance' | 'task_status'
+export type DropdownCategory = 'attendance' | 'task_status' | 'task_type'
 
 export interface Profile {
   id: string
@@ -39,6 +39,10 @@ export interface TaskRecord {
   title: string
   description: string | null
   ticket_url: string | null
+  task_type: string | null
+  labels: string[]
+  frontend_pr_url: string | null
+  backend_pr_url: string | null
   status: string
   comments: string | null
   created_at: string

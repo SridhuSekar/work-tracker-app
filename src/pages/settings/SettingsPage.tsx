@@ -14,7 +14,21 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTheme, type ThemeMode } from '@/contexts/ThemeContext'
 import { useDropdownOptions } from '@/hooks/useDropdownOptions'
+import {
+  getDefaultTaskLabels,
+  getDefaultTaskType,
+  setDefaultTaskLabels,
+  setDefaultTaskType,
+  TASK_LABEL_OPTIONS,
+} from '@/services/tasks/tasksService'
 import type { DropdownCategory, DropdownOption } from '@/types/database'
+import { cn } from '@/utils/cn'
+import {
+  getLandingPage,
+  LANDING_PAGE_OPTIONS,
+  setLandingPage,
+  type LandingPageRoute,
+} from '@/utils/preferences'
 
 const DATE_FORMAT_STORAGE_KEY = 'growth-sheet-date-format'
 const DEFAULT_MONTH_PREF_KEY = 'growth-sheet-default-month'
@@ -201,8 +215,15 @@ function DropdownOptionSection({
 export default function SettingsPage() {
   const { user, profile } = useAuth()
   const { theme, setTheme } = useTheme()
-  const { attendanceOptions, taskStatusOptions, loading, addOption, editOption, removeOption } =
-    useDropdownOptions()
+  const {
+    attendanceOptions,
+    taskStatusOptions,
+    taskTypeOptions,
+    loading,
+    addOption,
+    editOption,
+    removeOption,
+  } = useDropdownOptions()
 
   const [dateFormat, setDateFormat] = useState<string>(
     () => localStorage.getItem(DATE_FORMAT_STORAGE_KEY) || 'MMM dd, yyyy',
@@ -210,6 +231,11 @@ export default function SettingsPage() {
   const [defaultMonthPref, setDefaultMonthPref] = useState<string>(
     () => localStorage.getItem(DEFAULT_MONTH_PREF_KEY) || 'current',
   )
+  const [defaultLabels, setDefaultLabels] = useState<string[]>(() => getDefaultTaskLabels())
+  const [defaultTaskType, setDefaultTaskTypeState] = useState<string>(
+    () => getDefaultTaskType() ?? '__auto__',
+  )
+  const [landingPage, setLandingPageState] = useState<LandingPageRoute>(() => getLandingPage())
 
   const handleDateFormatChange = (value: string) => {
     setDateFormat(value)
@@ -219,6 +245,25 @@ export default function SettingsPage() {
   const handleDefaultMonthChange = (value: string) => {
     setDefaultMonthPref(value)
     localStorage.setItem(DEFAULT_MONTH_PREF_KEY, value)
+  }
+
+  const handleLandingPageChange = (value: string) => {
+    const route = value as LandingPageRoute
+    setLandingPageState(route)
+    setLandingPage(route)
+  }
+
+  const handleDefaultTaskTypeChange = (value: string) => {
+    setDefaultTaskTypeState(value)
+    setDefaultTaskType(value === '__none__' ? '' : value)
+  }
+
+  const toggleDefaultLabel = (label: string) => {
+    setDefaultLabels((prev) => {
+      const next = prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label]
+      setDefaultTaskLabels(next)
+      return next
+    })
   }
 
   const displayName =
@@ -270,7 +315,7 @@ export default function SettingsPage() {
             <CardTitle>Application Preferences</CardTitle>
             <CardDescription>Customize display theme and date formatting.</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-3">
+          <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">Theme</label>
               <Select value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
@@ -280,6 +325,21 @@ export default function SettingsPage() {
                 <SelectContent>
                   <SelectItem value="light">Light</SelectItem>
                   <SelectItem value="dark">Dark</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Landing Page</label>
+              <Select value={landingPage} onValueChange={handleLandingPageChange}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LANDING_PAGE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -308,6 +368,64 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                Default Task Type
+              </label>
+              <Select
+                value={defaultTaskType === '' ? '__none__' : defaultTaskType}
+                onValueChange={handleDefaultTaskTypeChange}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__auto__">Auto (Default Option)</SelectItem>
+                  <SelectItem value="__none__">None</SelectItem>
+                  {taskTypeOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.label}>
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: opt.color }}
+                        />
+                        {opt.label}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <label className="text-xs font-medium text-muted-foreground">
+                Default Task Stack Labels (none selected by default)
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                {TASK_LABEL_OPTIONS.map((label) => {
+                  const selected = defaultLabels.includes(label)
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => toggleDefaultLabel(label)}
+                      className={cn(
+                        'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                        selected
+                          ? label === 'Frontend'
+                            ? 'border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                            : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : 'border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+                {defaultLabels.length === 0 && (
+                  <span className="text-xs text-muted-foreground">None selected</span>
+                )}
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -329,6 +447,17 @@ export default function SettingsPage() {
           description="Add, rename, recolor, or remove task statuses stored in Supabase."
           category="task_status"
           options={taskStatusOptions}
+          loading={loading}
+          onAdd={addOption}
+          onEdit={editOption}
+          onDelete={removeOption}
+        />
+
+        <DropdownOptionSection
+          title="Task Type Dropdown Options"
+          description="Customize task types (Task, Improvement, Bug, Feature, Sub Task) stored in Supabase."
+          category="task_type"
+          options={taskTypeOptions}
           loading={loading}
           onAdd={addOption}
           onEdit={editOption}

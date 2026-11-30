@@ -4,6 +4,7 @@ import autoTable from 'jspdf-autotable'
 import * as XLSX from 'xlsx'
 import type { DashboardSummary, DistributionSlice } from '@/services/reports/reportUtils'
 import type { AttendanceRecord, TaskRecord } from '@/types/database'
+import { htmlToPlainText } from '@/utils/richText'
 
 interface ExportPayload {
   monthLabel: string
@@ -41,11 +42,15 @@ export function exportReportToExcel(payload: ExportPayload) {
     Date: task.task_date,
     Attendance: payload.attendanceByDate.get(task.task_date)?.status ?? '-',
     'Ticket ID': task.ticket_id ?? '-',
+    Type: task.task_type ?? '-',
+    Labels: (task.labels ?? []).join(', ') || '-',
     'Action Item': task.title,
     Status: task.status,
     'Ticket Link': task.ticket_url ?? '-',
-    Description: task.description ?? '',
-    Comments: task.comments ?? '',
+    'Frontend PR': task.frontend_pr_url ?? '-',
+    'Backend PR': task.backend_pr_url ?? '-',
+    Description: htmlToPlainText(task.description ?? ''),
+    Comments: htmlToPlainText(task.comments ?? ''),
   }))
 
   const tasksSheet = XLSX.utils.json_to_sheet(
@@ -112,7 +117,7 @@ export function exportReportToPdf(payload: ExportPayload) {
             t.ticket_id ?? '-',
             t.title,
             t.status,
-            (t.comments ?? '').slice(0, 140),
+            htmlToPlainText(t.comments ?? '').slice(0, 140),
           ])
         : [['-', '-', '-', 'No tasks recorded for this month', '-', '-']],
     styles: { fontSize: 8, cellPadding: 2.5 },
