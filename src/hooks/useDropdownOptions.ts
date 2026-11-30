@@ -13,7 +13,7 @@ export function useDropdownOptions() {
   const { user } = useAuth()
   const { showToast } = useToast()
   const [options, setOptions] = useState<DropdownOption[]>([])
-  const [loading, setLoading] = useState<boolean>(true)
+  const [loading, setLoading] = useState<boolean>(Boolean(user))
   const [error, setError] = useState<string | null>(null)
 
   const loadOptions = useCallback(async () => {
@@ -36,8 +36,30 @@ export function useDropdownOptions() {
   }, [user])
 
   useEffect(() => {
-    void loadOptions()
-  }, [loadOptions])
+    if (!user) return
+    let cancelled = false
+
+    ensureDefaultDropdownOptions(user.id)
+      .then((data) => {
+        if (!cancelled) {
+          setError(null)
+          setOptions(data)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : 'Failed to load dropdown options'
+          setError(msg)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [user])
 
   const attendanceOptions = useMemo(
     () =>

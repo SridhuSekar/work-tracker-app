@@ -196,3 +196,18 @@ export function htmlToPlainText(value: string): string {
   const doc = parser.parseFromString(value, 'text/html')
   return (doc.body.textContent ?? '').replace(/\s+/g, ' ').trim()
 }
+
+export function compactRichText(value?: string | null): string | null {
+  if (!value) return null
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  if (!isHtmlContent(trimmed)) return trimmed
+
+  const cleaned = sanitizeRichHtml(trimmed)
+    .replace(/<(p|div)>\s*(?:<br\s*\/?>|&nbsp;|\s)*<\/\1>/gi, '')
+    .replace(/\u00A0/g, ' ')
+    .trim()
+
+  const plain = htmlToPlainText(cleaned)
+  return plain ? cleaned : null
+}

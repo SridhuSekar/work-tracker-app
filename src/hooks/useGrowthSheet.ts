@@ -62,8 +62,34 @@ export function useGrowthSheet(month: number, year: number) {
   }, [user, startDate, endDate])
 
   useEffect(() => {
-    void loadMonthData()
-  }, [loadMonthData])
+    if (!user) return
+    let cancelled = false
+
+    Promise.all([
+      fetchMonthlyAttendance(user.id, startDate, endDate),
+      fetchMonthlyTasks(user.id, startDate, endDate),
+    ])
+      .then(([attData, taskData]) => {
+        if (!cancelled) {
+          setError(null)
+          setAttendanceList(attData)
+          setTasks(taskData)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : 'Failed to load Growth Sheet data'
+          setError(msg)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [user, startDate, endDate])
 
   const attendanceByDate = useMemo(() => {
     const map = new Map<string, AttendanceRecord>()
@@ -73,7 +99,11 @@ export function useGrowthSheet(month: number, year: number) {
     return map
   }, [attendanceList])
 
-  const setDateAttendance = async (dateStr: string, status: string) => {
+  const setDateAttendance = async (
+    dateStr: string,
+    status: string,
+    notes?: string | null,
+  ) => {
     if (!user) return
     try {
       if (!status) {
@@ -82,10 +112,12 @@ export function useGrowthSheet(month: number, year: number) {
         showToast({ title: 'Attendance cleared', variant: 'info' })
         return
       }
+      const normalizedNotes = status.toLowerCase().includes('leave') ? (notes ?? null) : null
       const saved = await upsertAttendance({
         user_id: user.id,
         attendance_date: dateStr,
         status,
+        notes: normalizedNotes,
       })
       setAttendanceList((prev) => {
         const exists = prev.some((a) => a.attendance_date === dateStr)
@@ -95,7 +127,7 @@ export function useGrowthSheet(month: number, year: number) {
       })
       showToast({
         title: 'Attendance updated',
-        description: `${dateStr}: ${status}`,
+        description: normalizedNotes ? `${dateStr}: ${status} (${normalizedNotes})` : `${dateStr}: ${status}`,
         variant: 'success',
       })
     } catch (err) {

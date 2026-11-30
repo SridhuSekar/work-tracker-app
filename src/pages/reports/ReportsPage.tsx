@@ -89,10 +89,10 @@ export default function ReportsPage() {
   const loading = sheetLoading || optLoading
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Reports</h1>
           <p className="text-sm text-muted-foreground">
             Monthly attendance, task breakdown, and Excel/PDF exports for {monthLabel}.
           </p>
@@ -266,7 +266,10 @@ export default function ReportsPage() {
                     </thead>
                     <tbody className="divide-y">
                       {tasks.map((task) => {
-                        const att = attendanceByDate.get(task.task_date)?.status
+                        const attRec = attendanceByDate.get(task.task_date)
+                        const att = attRec
+                          ? `${attRec.status}${attRec.notes ? ` (${attRec.notes})` : ''}`
+                          : undefined
                         return (
                           <tr key={task.id}>
                             <td className="whitespace-nowrap py-2.5 pr-4 text-xs">

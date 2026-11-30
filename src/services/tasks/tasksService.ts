@@ -1,5 +1,6 @@
 import { supabase } from '@/config/supabase'
 import type { TaskRecord } from '@/types/database'
+import { compactRichText } from '@/utils/richText'
 
 export const TASK_LABEL_OPTIONS = ['Frontend', 'Backend'] as const
 export const DEFAULT_LABELS_STORAGE_KEY = 'growth-sheet-default-labels'
@@ -69,14 +70,14 @@ export async function createTask(userId: string, input: TaskInput): Promise<Task
       task_date: input.task_date,
       ticket_id: input.ticket_id?.trim() || null,
       title: input.title.trim(),
-      description: input.description?.trim() || null,
+      description: compactRichText(input.description),
       ticket_url: input.ticket_url?.trim() || null,
       task_type: input.task_type?.trim() || null,
       labels: input.labels ?? [],
       frontend_pr_url: input.frontend_pr_url?.trim() || null,
       backend_pr_url: input.backend_pr_url?.trim() || null,
       status: input.status,
-      comments: input.comments?.trim() || null,
+      comments: compactRichText(input.comments),
     })
     .select('*')
     .single()
@@ -94,7 +95,7 @@ export async function updateTask(
   if (input.task_date !== undefined) updates.task_date = input.task_date
   if (input.ticket_id !== undefined) updates.ticket_id = input.ticket_id?.trim() || null
   if (input.title !== undefined) updates.title = input.title.trim()
-  if (input.description !== undefined) updates.description = input.description?.trim() || null
+  if (input.description !== undefined) updates.description = compactRichText(input.description)
   if (input.ticket_url !== undefined) updates.ticket_url = input.ticket_url?.trim() || null
   if (input.task_type !== undefined) updates.task_type = input.task_type?.trim() || null
   if (input.labels !== undefined) updates.labels = input.labels
@@ -103,7 +104,7 @@ export async function updateTask(
   if (input.backend_pr_url !== undefined)
     updates.backend_pr_url = input.backend_pr_url?.trim() || null
   if (input.status !== undefined) updates.status = input.status
-  if (input.comments !== undefined) updates.comments = input.comments?.trim() || null
+  if (input.comments !== undefined) updates.comments = compactRichText(input.comments)
 
   const { data, error } = await supabase
     .from('tasks')

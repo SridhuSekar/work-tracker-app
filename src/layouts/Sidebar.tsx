@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react'
+import { useTheme } from '@/contexts/ThemeContext'
 import { cn } from '@/utils/cn'
 
 interface SidebarProps {
@@ -26,6 +27,8 @@ const navItems = [
 ]
 
 export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarProps) {
+  const { resolvedBackground } = useTheme()
+
   return (
     <>
       {open && (
@@ -38,7 +41,10 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col overflow-hidden border-r bg-card transition-[width,transform] duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col overflow-hidden border-r transition-[width,transform] duration-200 lg:static lg:translate-x-0',
+          resolvedBackground
+            ? 'bg-card border-black/10 dark:border-white/12 lg:bg-transparent'
+            : 'bg-card',
           open ? 'translate-x-0' : '-translate-x-full',
           collapsed ? 'w-64 lg:w-16' : 'w-64',
         )}
@@ -46,6 +52,7 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
         <div
           className={cn(
             'flex h-16 shrink-0 items-center border-b px-4',
+            resolvedBackground && 'border-black/10 dark:border-white/12',
             collapsed ? 'lg:justify-center lg:px-2' : 'justify-between',
           )}
         >
@@ -106,7 +113,13 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
           ))}
         </nav>
 
-        <div className={cn('shrink-0 border-t p-4', collapsed && 'lg:hidden')}>
+        <div
+          className={cn(
+            'shrink-0 border-t p-4',
+            resolvedBackground && 'border-black/10 dark:border-white/12',
+            collapsed && 'lg:hidden',
+          )}
+        >
           <p className="text-xs text-muted-foreground">Track Your Work. Measure Your Progress.</p>
         </div>
       </aside>

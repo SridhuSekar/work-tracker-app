@@ -9,17 +9,17 @@ import { AppRoutes } from '@/routes/AppRoutes'
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider>
-        <ToastProvider>
-          <AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <ThemeProvider>
             <MonthProvider>
               <BrowserRouter>
                 <AppRoutes />
               </BrowserRouter>
             </MonthProvider>
-          </AuthProvider>
-        </ToastProvider>
-      </ThemeProvider>
+          </ThemeProvider>
+        </AuthProvider>
+      </ToastProvider>
     </ErrorBoundary>
   )
 }

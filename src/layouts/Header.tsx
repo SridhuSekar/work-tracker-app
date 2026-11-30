@@ -39,7 +39,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const { month, year, setMonthYear, goToPreviousMonth, goToNextMonth } = useMonthContext()
   const [monthMenuOpen, setMonthMenuOpen] = useState(false)
   const [pickerYear, setPickerYear] = useState(year)
-  const { theme, toggleTheme } = useTheme()
+  const { theme, resolvedBackground, toggleTheme } = useTheme()
   const { user, profile, logout } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -68,7 +68,14 @@ export function Header({ onMenuClick }: HeaderProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/80 sm:px-6">
+    <header
+      className={cn(
+        'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6',
+        resolvedBackground
+          ? 'border-black/10 bg-transparent dark:border-white/12'
+          : 'bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80',
+      )}
+    >
       <div className="flex items-center gap-3">
         <Button
           variant="ghost"

@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { TaskRecord } from '@/types/database'
+import { cn } from '@/utils/cn'
 
 interface TaskDetailDialogProps {
   open: boolean
@@ -50,7 +51,16 @@ export function TaskDetailDialog({
               </span>
             )}
             {(task.labels ?? []).map((label) => (
-              <Badge key={label} variant="secondary" className="text-[11px]">
+              <Badge
+                key={label}
+                variant="outline"
+                className={cn(
+                  'text-[11px]',
+                  label === 'Frontend'
+                    ? 'border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                    : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                )}
+              >
                 {label}
               </Badge>
             ))}

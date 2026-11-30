@@ -38,6 +38,13 @@ interface PendingImage {
 
 const CLEAR_TASK_TYPE_VALUE = '__none__'
 
+function extractTicketId(text: string): string | null {
+  const keyMatch = text.match(/\b([A-Z][A-Z0-9]+-\d+)\b/)
+  if (keyMatch) return keyMatch[1]
+  const hashMatch = text.match(/(?:^|\s)(#\d+)\b/)
+  return hashMatch ? hashMatch[1] : null
+}
+
 interface TaskFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -57,6 +64,31 @@ export function TaskFormDialog({
   taskTypeOptions,
   onSubmit,
 }: TaskFormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex max-h-[88vh] w-[min(92vw,72rem)] max-w-none flex-col gap-0 overflow-hidden p-0">
+        <TaskFormContent
+          key={task?.id ?? `new-${initialDate}`}
+          initialDate={initialDate}
+          task={task}
+          statusOptions={statusOptions}
+          taskTypeOptions={taskTypeOptions}
+          onOpenChange={onOpenChange}
+          onSubmit={onSubmit}
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function TaskFormContent({
+  onOpenChange,
+  initialDate,
+  task,
+  statusOptions,
+  taskTypeOptions,
+  onSubmit,
+}: Omit<TaskFormDialogProps, 'open'>) {
   const { showToast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -68,56 +100,38 @@ export function TaskFormDialog({
       ? storedDefaultTaskType
       : (taskTypeOptions.find((o) => o.is_default)?.label ?? taskTypeOptions[0]?.label ?? '')
 
-  const [taskDate, setTaskDate] = useState(initialDate)
-  const [ticketId, setTicketId] = useState('')
-  const [title, setTitle] = useState('')
-  const [status, setStatus] = useState(defaultStatus)
-  const [taskType, setTaskType] = useState(defaultTaskType)
-  const [ticketUrl, setTicketUrl] = useState('')
-  const [labels, setLabels] = useState<string[]>([])
-  const [frontendPrUrl, setFrontendPrUrl] = useState('')
-  const [backendPrUrl, setBackendPrUrl] = useState('')
-  const [description, setDescription] = useState('')
-  const [comments, setComments] = useState('')
+  const [taskDate, setTaskDate] = useState(task ? task.task_date : initialDate)
+  const [ticketId, setTicketId] = useState(task?.ticket_id ?? '')
+  const [title, setTitle] = useState(task?.title ?? '')
+  const [status, setStatus] = useState(task ? task.status : defaultStatus)
+  const [taskType, setTaskType] = useState(task ? (task.task_type ?? '') : defaultTaskType)
+  const [ticketUrl, setTicketUrl] = useState(task?.ticket_url ?? '')
+  const [labels, setLabels] = useState<string[]>(() =>
+    task ? (task.labels ?? []) : getDefaultTaskLabels(),
+  )
+  const [frontendPrUrl, setFrontendPrUrl] = useState(task?.frontend_pr_url ?? '')
+  const [backendPrUrl, setBackendPrUrl] = useState(task?.backend_pr_url ?? '')
+  const [description, setDescription] = useState(task?.description ?? '')
+  const [comments, setComments] = useState(task?.comments ?? '')
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([])
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (!open) return
-    setFormError(null)
-    setPendingImages([])
-    if (task) {
-      setTaskDate(task.task_date)
-      setTicketId(task.ticket_id ?? '')
-      setTitle(task.title)
-      setStatus(task.status)
-      setTaskType(task.task_type ?? '')
-      setTicketUrl(task.ticket_url ?? '')
-      setLabels(task.labels ?? [])
-      setFrontendPrUrl(task.frontend_pr_url ?? '')
-      setBackendPrUrl(task.backend_pr_url ?? '')
-      setDescription(task.description ?? '')
-      setComments(task.comments ?? '')
-    } else {
-      setTaskDate(initialDate)
-      setTicketId('')
-      setTitle('')
-      setStatus(defaultStatus)
-      setTaskType(defaultTaskType)
-      setTicketUrl('')
-      setLabels(getDefaultTaskLabels())
-      setFrontendPrUrl('')
-      setBackendPrUrl('')
-      setDescription('')
-      setComments('')
-    }
-  }, [open, task, initialDate, defaultStatus, defaultTaskType])
+  const [ticketIdTouched, setTicketIdTouched] = useState(Boolean(task?.ticket_id))
 
   const toggleLabel = (label: string) => {
     setLabels((prev) =>
       prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label],
     )
+  }
+
+  const handleTitleChange = (nextTitle: string) => {
+    setTitle(nextTitle)
+    if (!ticketIdTouched || !ticketId.trim()) {
+      const extracted = extractTicketId(nextTitle)
+      if (extracted) {
+        setTicketId(extracted)
+      }
+    }
   }
 
   useEffect(() => {
@@ -211,9 +225,8 @@ export function TaskFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[88vh] w-[min(92vw,72rem)] max-w-none flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 border-b px-6 py-4 pr-12">
+    <>
+      <DialogHeader className="shrink-0 border-b px-6 py-4 pr-12">
           <DialogTitle>{task ? 'Edit Task' : 'Add Task'}</DialogTitle>
           <DialogDescription>
             Record ticket details, action item, status, comments, and screenshots.
@@ -242,9 +255,12 @@ export function TaskFormDialog({
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">Ticket ID</label>
               <Input
-                placeholder="e.g. EQ-2639"
+                placeholder="e.g. PROJ-123"
                 value={ticketId}
-                onChange={(e) => setTicketId(e.target.value)}
+                onChange={(e) => {
+                  setTicketIdTouched(true)
+                  setTicketId(e.target.value)
+                }}
               />
             </div>
 
@@ -310,9 +326,9 @@ export function TaskFormDialog({
               Action Item / Task Title *
             </label>
             <Input
-              placeholder="e.g. [TASK] EQ-2639: Front-end Support for..."
+              placeholder="e.g. PROJ-123: Implement feature or bug fix"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => handleTitleChange(e.target.value)}
               required
             />
           </div>
@@ -321,7 +337,7 @@ export function TaskFormDialog({
             <label className="text-xs font-medium text-muted-foreground">Ticket Link</label>
             <Input
               type="url"
-              placeholder="https://linear.app/..."
+              placeholder="https://... (Linear, Jira, GitHub, etc.)"
               value={ticketUrl}
               onChange={(e) => setTicketUrl(e.target.value)}
             />
@@ -362,7 +378,7 @@ export function TaskFormDialog({
                 <label className="text-xs text-muted-foreground">Frontend PR Link</label>
                 <Input
                   type="url"
-                  placeholder="https://github.com/.../pull/..."
+                  placeholder="https://... (GitHub, GitLab, Bitbucket, etc.)"
                   value={frontendPrUrl}
                   onChange={(e) => setFrontendPrUrl(e.target.value)}
                 />
@@ -371,7 +387,7 @@ export function TaskFormDialog({
                 <label className="text-xs text-muted-foreground">Backend PR Link</label>
                 <Input
                   type="url"
-                  placeholder="https://github.com/.../pull/..."
+                  placeholder="https://... (GitHub, GitLab, Bitbucket, etc.)"
                   value={backendPrUrl}
                   onChange={(e) => setBackendPrUrl(e.target.value)}
                 />
@@ -391,11 +407,11 @@ export function TaskFormDialog({
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground">
-              Implementation Comments / RCA / PR Links
+              Implementation Comments / RCA
             </label>
             <RichTextEditor
               minHeightClass="min-h-[160px]"
-              placeholder="Implementation details, RCA/CA, testing notes, PR links..."
+              placeholder="Implementation details, RCA/CA, testing notes..."
               value={comments}
               onChange={setComments}
             />
@@ -408,7 +424,7 @@ export function TaskFormDialog({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="text-xs font-medium text-muted-foreground">
-                {task ? 'Add More Screenshots' : 'Screenshots (PNG, JPG, WEBP — max 5 MB)'}
+                {task ? 'Add More Screenshots' : 'Screenshots (PNG, JPG, WEBP — max 1 MB)'}
               </label>
               <input
                 ref={fileInputRef}
@@ -471,7 +487,6 @@ export function TaskFormDialog({
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+    </>
   )
 }

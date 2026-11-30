@@ -2,7 +2,7 @@ import { supabase } from '@/config/supabase'
 import type { TaskAttachment } from '@/types/database'
 
 export const GROWTH_SHEET_BUCKET = 'growth-sheet'
-export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024 // 5 MB
+export const MAX_ATTACHMENT_BYTES = 1 * 1024 * 1024 // 1 MB
 export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 
 export function validateImageFile(file: File): string | null {
@@ -10,13 +10,44 @@ export function validateImageFile(file: File): string | null {
     return `"${file.name}" is not a supported image type. Use PNG, JPG, JPEG, or WEBP.`
   }
   if (file.size > MAX_ATTACHMENT_BYTES) {
-    return `"${file.name}" exceeds the 5 MB limit.`
+    return `"${file.name}" exceeds the 1 MB limit.`
   }
   return null
 }
 
 function sanitizeFileName(name: string): string {
   return name.replace(/[^a-zA-Z0-9._-]/g, '_')
+}
+
+async function compressImageIfBeneficial(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file)
+    const maxDim = 1920
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height))
+    const width = Math.max(1, Math.round(bitmap.width * scale))
+    const height = Math.max(1, Math.round(bitmap.height * scale))
+
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) {
+      bitmap.close()
+      return file
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height)
+    bitmap.close()
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.82),
+    )
+    if (!blob || blob.size >= file.size) return file
+
+    const baseName = file.name.replace(/\.[^.]+$/, '')
+    return new File([blob], `${baseName}.webp`, { type: 'image/webp' })
+  } catch {
+    return file
+  }
 }
 
 export async function fetchTaskAttachments(
@@ -72,13 +103,14 @@ export async function uploadTaskAttachments(
       continue
     }
 
-    const uniqueName = `${Date.now()}-${i}-${sanitizeFileName(file.name)}`
+    const optimizedFile = await compressImageIfBeneficial(file)
+    const uniqueName = `${Date.now()}-${i}-${sanitizeFileName(optimizedFile.name)}`
     const filePath = `${userId}/${taskId}/${uniqueName}`
 
     const { error: uploadError } = await supabase.storage
       .from(GROWTH_SHEET_BUCKET)
-      .upload(filePath, file, {
-        contentType: file.type,
+      .upload(filePath, optimizedFile, {
+        contentType: optimizedFile.type,
         upsert: false,
       })
 
@@ -93,10 +125,10 @@ export async function uploadTaskAttachments(
       .insert({
         task_id: taskId,
         user_id: userId,
-        file_name: file.name,
+        file_name: optimizedFile.name,
         file_path: filePath,
-        file_type: file.type,
-        file_size: file.size,
+        file_type: optimizedFile.type,
+        file_size: optimizedFile.size,
       })
       .select('*')
       .single()

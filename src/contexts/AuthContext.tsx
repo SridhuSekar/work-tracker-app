@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -12,9 +13,10 @@ import {
   fetchProfile,
   signInWithGoogle,
   signOutUser,
+  updateProfilePreferences,
   upsertProfile,
 } from '@/services/auth/authService'
-import type { Profile } from '@/types/database'
+import type { Profile, UserPreferences } from '@/types/database'
 
 interface AuthContextValue {
   session: Session | null
@@ -25,22 +27,54 @@ interface AuthContextValue {
   loginWithGoogle: () => Promise<void>
   logout: () => Promise<void>
   refreshProfile: () => Promise<void>
+  updatePreferences: (partial: Partial<UserPreferences>) => Promise<void>
   clearAuthError: () => void
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
+function hydratePreferencesCache(prefs?: UserPreferences | null) {
+  if (!prefs) return
+  if (prefs.landing_page) localStorage.setItem('growth-sheet-landing-page', prefs.landing_page)
+  if (prefs.date_format) localStorage.setItem('growth-sheet-date-format', prefs.date_format)
+  if (prefs.default_month) localStorage.setItem('growth-sheet-default-month', prefs.default_month)
+  if (prefs.default_task_type !== undefined)
+    localStorage.setItem('growth-sheet-default-task-type', prefs.default_task_type)
+  if (prefs.default_labels)
+    localStorage.setItem('growth-sheet-default-labels', JSON.stringify(prefs.default_labels))
+}
+
+function pruneDefaultPreferences(prefs: UserPreferences): UserPreferences {
+  const next: UserPreferences = { ...prefs }
+  if (next.background_style === 'default' || !next.background_style) delete next.background_style
+  if (next.gradient_direction === '45deg' || !next.gradient_direction)
+    delete next.gradient_direction
+  if (next.landing_page === '/dashboard' || !next.landing_page) delete next.landing_page
+  if (next.date_format === 'MMM dd, yyyy' || !next.date_format) delete next.date_format
+  if (next.default_month === 'current' || !next.default_month) delete next.default_month
+  if (next.default_task_type === '__auto__' || next.default_task_type === undefined)
+    delete next.default_task_type
+  if (!next.default_labels || next.default_labels.length === 0) delete next.default_labels
+  return next
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const profileRef = useRef<Profile | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
   const [authError, setAuthError] = useState<string | null>(null)
+
+  useEffect(() => {
+    profileRef.current = profile
+  }, [profile])
 
   const syncUserProfile = useCallback(async (authUser: User) => {
     try {
       const existing = await fetchProfile(authUser.id)
       if (existing) {
+        hydratePreferencesCache(existing.preferences)
         setProfile(existing)
         return
       }
@@ -59,10 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setLoading(false)
-      return
-    }
+    if (!isSupabaseConfigured) return
 
     let mounted = true
 
@@ -137,6 +168,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await syncUserProfile(user)
   }
 
+  const updatePreferences = useCallback(
+    async (partial: Partial<UserPreferences>) => {
+      if (!user) return
+      const merged = pruneDefaultPreferences({
+        ...(profileRef.current?.preferences ?? {}),
+        ...partial,
+      })
+      setProfile((prev) => {
+        const next = prev ? { ...prev, preferences: merged } : prev
+        profileRef.current = next
+        return next
+      })
+      const updated = await updateProfilePreferences(user.id, merged)
+      profileRef.current = updated
+      setProfile(updated)
+    },
+    [user],
+  )
+
   const clearAuthError = () => setAuthError(null)
 
   return (
@@ -150,6 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginWithGoogle,
         logout,
         refreshProfile,
+        updatePreferences,
         clearAuthError,
       }}
     >

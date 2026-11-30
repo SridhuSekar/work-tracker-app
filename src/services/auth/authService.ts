@@ -1,5 +1,5 @@
 import { supabase } from '@/config/supabase'
-import type { Profile } from '@/types/database'
+import type { Profile, UserPreferences } from '@/types/database'
 
 export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({
@@ -40,6 +40,21 @@ export async function upsertProfile(payload: {
   const { data, error } = await supabase
     .from('profiles')
     .upsert(payload, { onConflict: 'id' })
+    .select('*')
+    .single()
+
+  if (error) throw error
+  return data
+}
+
+export async function updateProfilePreferences(
+  userId: string,
+  preferences: UserPreferences,
+): Promise<Profile> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .update({ preferences })
+    .eq('id', userId)
     .select('*')
     .single()
 

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import {
   AlertCircle,
@@ -37,11 +37,34 @@ import {
   buildAttendanceDistribution,
   buildDailyChartData,
   buildTaskStatusDistribution,
+  buildWeeklyChartData,
   computeDashboardSummary,
 } from '@/services/reports/reportUtils'
+import { cn } from '@/utils/cn'
+
+const CHART_TOOLTIP_STYLE = {
+  contentStyle: {
+    backgroundColor: 'var(--popover)',
+    color: 'var(--popover-foreground)',
+    borderColor: 'var(--border)',
+    borderRadius: '10px',
+    fontSize: '12px',
+    boxShadow: '0 8px 24px -4px rgba(0, 0, 0, 0.14)',
+  },
+  labelStyle: {
+    fontWeight: 600,
+    marginBottom: '2px',
+    color: 'var(--foreground)',
+  },
+  itemStyle: {
+    fontSize: '12px',
+    padding: '1px 0',
+  },
+}
 
 export default function DashboardPage() {
   const { month, year } = useMonthContext()
+  const [trendMode, setTrendMode] = useState<'monthly' | 'weekly'>('monthly')
   const { attendanceOptions, taskStatusOptions, loading: optLoading } = useDropdownOptions()
   const {
     attendanceByDate,
@@ -57,6 +80,8 @@ export default function DashboardPage() {
   )
 
   const dailyData = useMemo(() => buildDailyChartData(month, year, tasks), [month, year, tasks])
+  const weeklyData = useMemo(() => buildWeeklyChartData(month, year, tasks), [month, year, tasks])
+  const trendData = trendMode === 'weekly' ? weeklyData : dailyData
 
   const attendanceDist = useMemo(
     () => buildAttendanceDistribution(attendanceByDate, attendanceOptions),
@@ -82,11 +107,40 @@ export default function DashboardPage() {
     { label: 'Pending Tasks', value: summary.pendingTasks, icon: Sparkles },
   ]
 
+  const renderTrendToggle = () => (
+    <div className="inline-flex shrink-0 rounded-md border bg-background p-0.5">
+      <button
+        type="button"
+        onClick={() => setTrendMode('monthly')}
+        className={cn(
+          'rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+          trendMode === 'monthly'
+            ? 'bg-primary text-primary-foreground'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        Daily
+      </button>
+      <button
+        type="button"
+        onClick={() => setTrendMode('weekly')}
+        className={cn(
+          'rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+          trendMode === 'weekly'
+            ? 'bg-primary text-primary-foreground'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        Weekly
+      </button>
+    </div>
+  )
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
             Monthly overview of attendance and task progress for {monthLabel}.
           </p>
@@ -117,13 +171,13 @@ export default function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {statCards.map(({ label, value, icon: Icon }) => (
             <Card key={label}>
-              <CardContent className="flex items-center justify-between p-5">
+              <CardContent className="flex items-center justify-between p-4">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">{label}</p>
-                  <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
+                  <p className="mt-1 text-xl font-bold tracking-tight">{value}</p>
                 </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon className="h-5 w-5" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Icon className="h-4 w-4" />
                 </div>
               </CardContent>
             </Card>
@@ -133,17 +187,24 @@ export default function DashboardPage() {
 
       {/* Charts */}
       {loading ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-80 w-full rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <Card>
-            <CardHeader>
-              <CardTitle>Daily Task Completion Trends</CardTitle>
-              <CardDescription>Total vs completed tasks across {monthLabel}</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
+              <div className="space-y-1">
+                <CardTitle className="text-sm">
+                  {trendMode === 'weekly'
+                    ? 'Weekly Task Completion Trends'
+                    : 'Daily Task Completion Trends'}
+                </CardTitle>
+                <CardDescription className="text-xs">Total vs completed tasks across {monthLabel}</CardDescription>
+              </div>
+              {renderTrendToggle()}
             </CardHeader>
             <CardContent className="h-72">
               {tasks.length === 0 ? (
@@ -152,11 +213,11 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={dailyData}>
+                  <LineChart data={trendData}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis dataKey="dayLabel" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <Tooltip {...CHART_TOOLTIP_STYLE} />
                     <Legend />
                     <Line
                       type="monotone"
@@ -181,9 +242,9 @@ export default function DashboardPage() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Monthly Attendance Distribution</CardTitle>
-              <CardDescription>Breakdown of recorded attendance statuses</CardDescription>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm">Monthly Attendance Distribution</CardTitle>
+              <CardDescription className="text-xs">Breakdown of recorded attendance statuses</CardDescription>
             </CardHeader>
             <CardContent className="h-72">
               {attendanceDist.length === 0 ? (
@@ -207,7 +268,7 @@ export default function DashboardPage() {
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip {...CHART_TOOLTIP_STYLE} />
                     <Legend />
                   </PieChart>
                 </ResponsiveContainer>
@@ -216,9 +277,9 @@ export default function DashboardPage() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Task Status Distribution</CardTitle>
-              <CardDescription>Tasks grouped by current status</CardDescription>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm">Task Status Distribution</CardTitle>
+              <CardDescription className="text-xs">Tasks grouped by current status</CardDescription>
             </CardHeader>
             <CardContent className="h-72">
               {taskStatusDist.length === 0 ? (
@@ -231,7 +292,7 @@ export default function DashboardPage() {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <Tooltip {...CHART_TOOLTIP_STYLE} />
                     <Bar dataKey="value" name="Tasks" radius={[6, 6, 0, 0]}>
                       {taskStatusDist.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
@@ -244,9 +305,20 @@ export default function DashboardPage() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Daily Productivity Overview</CardTitle>
-              <CardDescription>Completed vs remaining tasks per day</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
+              <div className="space-y-1">
+                <CardTitle className="text-sm">
+                  {trendMode === 'weekly'
+                    ? 'Weekly Productivity Overview'
+                    : 'Daily Productivity Overview'}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  {trendMode === 'weekly'
+                    ? 'Completed vs remaining tasks per week'
+                    : 'Completed vs remaining tasks per day'}
+                </CardDescription>
+              </div>
+              {renderTrendToggle()}
             </CardHeader>
             <CardContent className="h-72">
               {tasks.length === 0 ? (
@@ -255,11 +327,11 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={dailyData}>
+                  <BarChart data={trendData}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis dataKey="dayLabel" tick={{ fontSize: 11 }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <Tooltip {...CHART_TOOLTIP_STYLE} />
                     <Legend />
                     <Bar
                       dataKey="completedTasks"

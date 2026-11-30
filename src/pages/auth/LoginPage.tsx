@@ -32,9 +32,8 @@ export default function LoginPage() {
         <CardContent className="space-y-4">
           {!isSupabaseConfigured && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-              Supabase environment variables are not configured. Copy{' '}
-              <code>.env.example</code> to <code>.env</code> and add your{' '}
-              <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code>.
+              Authentication service is not configured yet. Please check your environment
+              configuration.
             </div>
           )}
 

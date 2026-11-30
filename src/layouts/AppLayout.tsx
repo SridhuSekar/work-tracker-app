@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import { useTheme } from '@/contexts/ThemeContext'
 import { Header } from '@/layouts/Header'
 import { Sidebar } from '@/layouts/Sidebar'
 
 const SIDEBAR_COLLAPSED_KEY = 'growth-sheet-sidebar-collapsed'
 
 export function AppLayout() {
+  const { resolvedBackground } = useTheme()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true',
@@ -16,7 +18,10 @@ export function AppLayout() {
   }, [sidebarCollapsed])
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground">
+    <div
+      className="flex h-screen overflow-hidden bg-background text-foreground"
+      style={resolvedBackground ? { background: resolvedBackground } : undefined}
+    >
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
@@ -25,8 +30,8 @@ export function AppLayout() {
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="mx-auto w-full max-w-7xl">
+        <main className="flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
+          <div className="w-full">
             <Outlet />
           </div>
         </main>

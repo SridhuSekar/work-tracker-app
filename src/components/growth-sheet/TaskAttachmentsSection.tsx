@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Loader2, Maximize2, Trash2, Upload, X } from 'lucide-react'
 import { ImagePreviewModal } from '@/components/growth-sheet/ImagePreviewModal'
 import { Button } from '@/components/ui/button'
@@ -46,29 +46,34 @@ export function TaskAttachmentsSection({
 
   const [previewImage, setPreviewImage] = useState<{ src: string; title: string } | null>(null)
 
-  const loadAttachments = useCallback(async () => {
+  useEffect(() => {
     if (!user || !taskId) return
-    setLoading(true)
-    try {
-      const list = await fetchTaskAttachments(taskId, user.id)
-      setAttachments(list)
-      if (list.length > 0) {
-        const urls = await getSignedAttachmentUrls(list.map((a) => a.file_path))
-        setSignedUrls(urls)
-      } else {
-        setSignedUrls({})
-      }
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to load attachments'
-      showToast({ title: 'Could not load attachments', description: msg, variant: 'error' })
-    } finally {
-      setLoading(false)
+    let cancelled = false
+
+    fetchTaskAttachments(taskId, user.id)
+      .then(async (list) => {
+        if (cancelled) return
+        setAttachments(list)
+        if (list.length > 0) {
+          const urls = await getSignedAttachmentUrls(list.map((a) => a.file_path))
+          if (!cancelled) setSignedUrls(urls)
+        } else {
+          setSignedUrls({})
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return
+        const msg = err instanceof Error ? err.message : 'Failed to load attachments'
+        showToast({ title: 'Could not load attachments', description: msg, variant: 'error' })
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
     }
   }, [user, taskId, showToast])
-
-  useEffect(() => {
-    void loadAttachments()
-  }, [loadAttachments])
 
   useEffect(() => {
     return () => {
@@ -253,7 +258,7 @@ export function TaskAttachmentsSection({
         </div>
       ) : attachments.length === 0 ? (
         <p className="rounded-lg border border-dashed py-4 text-center text-xs text-muted-foreground">
-          No screenshots attached yet. (PNG, JPG, WEBP up to 5 MB)
+          No screenshots attached yet. (PNG, JPG, WEBP up to 1 MB)
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

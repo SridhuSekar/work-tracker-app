@@ -1,10 +1,23 @@
 export type DropdownCategory = 'attendance' | 'task_status' | 'task_type'
 
+export interface UserPreferences {
+  accent_color?: string
+  theme?: 'light' | 'dark'
+  background_style?: string
+  gradient_direction?: string
+  landing_page?: string
+  date_format?: string
+  default_month?: 'current' | 'previous'
+  default_task_type?: string
+  default_labels?: string[]
+}
+
 export interface Profile {
   id: string
   full_name: string | null
   email: string | null
   avatar_url: string | null
+  preferences?: UserPreferences | null
   created_at: string
   updated_at: string
 }

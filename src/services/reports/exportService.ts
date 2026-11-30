@@ -38,9 +38,14 @@ export function exportReportToExcel(payload: ExportPayload) {
   const summarySheet = XLSX.utils.aoa_to_sheet(summaryRows)
   XLSX.utils.book_append_sheet(workbook, summarySheet, 'Summary')
 
-  const taskRows = payload.tasks.map((task) => ({
-    Date: task.task_date,
-    Attendance: payload.attendanceByDate.get(task.task_date)?.status ?? '-',
+  const taskRows = payload.tasks.map((task) => {
+    const attRec = payload.attendanceByDate.get(task.task_date)
+    const attendanceLabel = attRec
+      ? `${attRec.status}${attRec.notes ? ` (${attRec.notes})` : ''}`
+      : '-'
+    return {
+      Date: task.task_date,
+      Attendance: attendanceLabel,
     'Ticket ID': task.ticket_id ?? '-',
     Type: task.task_type ?? '-',
     Labels: (task.labels ?? []).join(', ') || '-',
@@ -49,9 +54,10 @@ export function exportReportToExcel(payload: ExportPayload) {
     'Ticket Link': task.ticket_url ?? '-',
     'Frontend PR': task.frontend_pr_url ?? '-',
     'Backend PR': task.backend_pr_url ?? '-',
-    Description: htmlToPlainText(task.description ?? ''),
-    Comments: htmlToPlainText(task.comments ?? ''),
-  }))
+      Description: htmlToPlainText(task.description ?? ''),
+      Comments: htmlToPlainText(task.comments ?? ''),
+    }
+  })
 
   const tasksSheet = XLSX.utils.json_to_sheet(
     taskRows.length > 0
@@ -111,14 +117,20 @@ export function exportReportToPdf(payload: ExportPayload) {
     head: [['Date', 'Attendance', 'Ticket ID', 'Action Item', 'Status', 'Comments']],
     body:
       payload.tasks.length > 0
-        ? payload.tasks.map((t) => [
-            t.task_date,
-            payload.attendanceByDate.get(t.task_date)?.status ?? '-',
-            t.ticket_id ?? '-',
-            t.title,
-            t.status,
-            htmlToPlainText(t.comments ?? '').slice(0, 140),
-          ])
+        ? payload.tasks.map((t) => {
+            const attRec = payload.attendanceByDate.get(t.task_date)
+            const attLabel = attRec
+              ? `${attRec.status}${attRec.notes ? ` (${attRec.notes})` : ''}`
+              : '-'
+            return [
+              t.task_date,
+              attLabel,
+              t.ticket_id ?? '-',
+              t.title,
+              t.status,
+              htmlToPlainText(t.comments ?? '').slice(0, 140),
+            ]
+          })
         : [['-', '-', '-', 'No tasks recorded for this month', '-', '-']],
     styles: { fontSize: 8, cellPadding: 2.5 },
     columnStyles: {

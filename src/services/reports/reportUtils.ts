@@ -22,6 +22,13 @@ export interface DailyChartPoint {
   otherTasks: number
 }
 
+export interface WeeklyChartPoint {
+  dayLabel: string
+  totalTasks: number
+  completedTasks: number
+  otherTasks: number
+}
+
 export interface DistributionSlice {
   name: string
   value: number
@@ -52,13 +59,20 @@ export function computeDashboardSummary(
   for (const day of days) {
     if (!isWeekend(day)) weekdays += 1
     const dateStr = format(day, 'yyyy-MM-dd')
-    const status = attendanceByDate.get(dateStr)?.status.toLowerCase() ?? ''
+    const rec = attendanceByDate.get(dateStr)
+    const status = rec?.status.toLowerCase() ?? ''
     if (!status) continue
 
     if (status.includes('worked') || status.includes('work from home') || status === 'wfh') {
       daysWorked += 1
     } else if (status.includes('leave')) {
-      leaveDays += 1
+      const isHalfDay = rec?.notes === '1st Half' || rec?.notes === '2nd Half'
+      if (isHalfDay) {
+        leaveDays += 0.5
+        daysWorked += 0.5
+      } else {
+        leaveDays += 1
+      }
     } else if (status.includes('holiday')) {
       holidays += 1
     }
@@ -132,13 +146,52 @@ export function buildDailyChartData(
   })
 }
 
+export function buildWeeklyChartData(
+  month: number,
+  year: number,
+  tasks: TaskRecord[],
+): WeeklyChartPoint[] {
+  const daily = buildDailyChartData(month, year, tasks)
+  const weeks: WeeklyChartPoint[] = []
+
+  for (let i = 0; i < daily.length; i += 7) {
+    const slice = daily.slice(i, i + 7)
+    const first = slice[0]
+    const last = slice[slice.length - 1]
+    const label =
+      first.dayLabel === last.dayLabel
+        ? `W${weeks.length + 1} (${first.dayLabel})`
+        : `W${weeks.length + 1} (${first.dayLabel}–${last.dayLabel})`
+
+    let totalTasks = 0
+    let completedTasks = 0
+    let otherTasks = 0
+    for (const point of slice) {
+      totalTasks += point.totalTasks
+      completedTasks += point.completedTasks
+      otherTasks += point.otherTasks
+    }
+    weeks.push({ dayLabel: label, totalTasks, completedTasks, otherTasks })
+  }
+
+  return weeks
+}
+
 export function buildAttendanceDistribution(
   attendanceByDate: Map<string, AttendanceRecord>,
   options: DropdownOption[],
 ): DistributionSlice[] {
   const counts = new Map<string, number>()
   for (const rec of attendanceByDate.values()) {
-    counts.set(rec.status, (counts.get(rec.status) ?? 0) + 1)
+    const isHalfLeave =
+      rec.status.toLowerCase().includes('leave') &&
+      (rec.notes === '1st Half' || rec.notes === '2nd Half')
+    if (isHalfLeave) {
+      counts.set(rec.status, (counts.get(rec.status) ?? 0) + 0.5)
+      counts.set('Worked', (counts.get('Worked') ?? 0) + 0.5)
+    } else {
+      counts.set(rec.status, (counts.get(rec.status) ?? 0) + 1)
+    }
   }
 
   return Array.from(counts.entries()).map(([name, value]) => {

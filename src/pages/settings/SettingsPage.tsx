@@ -12,7 +12,15 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/contexts/AuthContext'
-import { useTheme, type ThemeMode } from '@/contexts/ThemeContext'
+import { useTheme } from '@/contexts/ThemeContext'
+import { useToast } from '@/contexts/ToastContext'
+import {
+  ACCENT_COLOR_PRESETS,
+  BACKGROUND_PRESETS,
+  GRADIENT_DIRECTIONS,
+  type GradientDirection,
+  type ThemeMode,
+} from '@/utils/themePresets'
 import { useDropdownOptions } from '@/hooks/useDropdownOptions'
 import {
   getDefaultTaskLabels,
@@ -88,9 +96,9 @@ function DropdownOptionSection({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm">{title}</CardTitle>
+        <CardDescription className="text-xs">{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (
@@ -105,7 +113,7 @@ function DropdownOptionSection({
               return (
                 <div
                   key={option.id}
-                  className="flex items-center justify-between gap-3 px-3 py-2"
+                  className="flex items-center justify-between gap-2 px-3 py-1.5"
                 >
                   {isEditing ? (
                     <div className="flex flex-1 items-center gap-2">
@@ -158,7 +166,7 @@ function DropdownOptionSection({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8"
+                          className="h-7 w-7"
                           onClick={() => startEdit(option)}
                           aria-label={`Edit ${option.label}`}
                         >
@@ -168,7 +176,7 @@ function DropdownOptionSection({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          className="h-8 w-8 text-destructive hover:text-destructive"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
                           onClick={() => void onDelete(option.id)}
                           aria-label={`Delete ${option.label}`}
                         >
@@ -193,17 +201,17 @@ function DropdownOptionSection({
             type="color"
             value={newColor}
             onChange={(e) => setNewColor(e.target.value)}
-            className="h-9 w-9 shrink-0 cursor-pointer rounded border bg-transparent p-0.5"
+            className="h-8 w-8 shrink-0 cursor-pointer rounded border bg-transparent p-0.5"
             aria-label="New option color"
           />
           <Input
             placeholder="Add new option label..."
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            className="max-w-xs"
+            className="h-8 max-w-xs text-xs"
           />
-          <Button type="submit" size="sm" disabled={adding || !newLabel.trim()}>
-            <Plus className="h-4 w-4" />
+          <Button type="submit" size="sm" className="h-8 text-xs" disabled={adding || !newLabel.trim()}>
+            <Plus className="h-3.5 w-3.5" />
             <span>Add</span>
           </Button>
         </form>
@@ -213,8 +221,20 @@ function DropdownOptionSection({
 }
 
 export default function SettingsPage() {
-  const { user, profile } = useAuth()
-  const { theme, setTheme } = useTheme()
+  const { user, profile, updatePreferences } = useAuth()
+  const { showToast } = useToast()
+  const {
+    theme,
+    accentColor,
+    backgroundStyle,
+    gradientDirection,
+    setTheme,
+    setAccentColor,
+    setBackgroundStyle,
+    setGradientDirection,
+  } = useTheme()
+  const [gradStart, setGradStart] = useState('#eff6ff')
+  const [gradEnd, setGradEnd] = useState('#fdf2f8')
   const {
     attendanceOptions,
     taskStatusOptions,
@@ -225,45 +245,74 @@ export default function SettingsPage() {
     removeOption,
   } = useDropdownOptions()
 
-  const [dateFormat, setDateFormat] = useState<string>(
+  const [localDateFormat, setLocalDateFormat] = useState<string>(
     () => localStorage.getItem(DATE_FORMAT_STORAGE_KEY) || 'MMM dd, yyyy',
   )
-  const [defaultMonthPref, setDefaultMonthPref] = useState<string>(
+  const [localDefaultMonth, setLocalDefaultMonth] = useState<string>(
     () => localStorage.getItem(DEFAULT_MONTH_PREF_KEY) || 'current',
   )
-  const [defaultLabels, setDefaultLabels] = useState<string[]>(() => getDefaultTaskLabels())
-  const [defaultTaskType, setDefaultTaskTypeState] = useState<string>(
+  const [localDefaultLabels, setLocalDefaultLabels] = useState<string[]>(() =>
+    getDefaultTaskLabels(),
+  )
+  const [localDefaultTaskType, setLocalDefaultTaskType] = useState<string>(
     () => getDefaultTaskType() ?? '__auto__',
   )
-  const [landingPage, setLandingPageState] = useState<LandingPageRoute>(() => getLandingPage())
+  const [localLandingPage, setLocalLandingPage] = useState<LandingPageRoute>(() =>
+    getLandingPage(),
+  )
+
+  const dateFormat = profile?.preferences?.date_format ?? localDateFormat
+  const defaultMonthPref = profile?.preferences?.default_month ?? localDefaultMonth
+  const defaultLabels = profile?.preferences?.default_labels ?? localDefaultLabels
+  const defaultTaskType =
+    profile?.preferences?.default_task_type !== undefined
+      ? profile.preferences.default_task_type
+      : localDefaultTaskType
+  const landingPage =
+    (profile?.preferences?.landing_page as LandingPageRoute | undefined) ?? localLandingPage
+
+  const syncPref = (partial: Record<string, unknown>) => {
+    if (!profile) return
+    void updatePreferences(partial).catch((err) => {
+      const msg = err instanceof Error ? err.message : 'Failed to sync preference'
+      showToast({ title: 'Could not sync preference', description: msg, variant: 'error' })
+    })
+  }
 
   const handleDateFormatChange = (value: string) => {
-    setDateFormat(value)
+    setLocalDateFormat(value)
     localStorage.setItem(DATE_FORMAT_STORAGE_KEY, value)
+    syncPref({ date_format: value })
   }
 
   const handleDefaultMonthChange = (value: string) => {
-    setDefaultMonthPref(value)
-    localStorage.setItem(DEFAULT_MONTH_PREF_KEY, value)
+    const mode = value as 'current' | 'previous'
+    setLocalDefaultMonth(mode)
+    localStorage.setItem(DEFAULT_MONTH_PREF_KEY, mode)
+    syncPref({ default_month: mode })
   }
 
   const handleLandingPageChange = (value: string) => {
     const route = value as LandingPageRoute
-    setLandingPageState(route)
+    setLocalLandingPage(route)
     setLandingPage(route)
+    syncPref({ landing_page: route })
   }
 
   const handleDefaultTaskTypeChange = (value: string) => {
-    setDefaultTaskTypeState(value)
-    setDefaultTaskType(value === '__none__' ? '' : value)
+    const normalized = value === '__none__' ? '' : value
+    setLocalDefaultTaskType(value)
+    setDefaultTaskType(normalized)
+    syncPref({ default_task_type: normalized })
   }
 
   const toggleDefaultLabel = (label: string) => {
-    setDefaultLabels((prev) => {
-      const next = prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label]
-      setDefaultTaskLabels(next)
-      return next
-    })
+    const next = defaultLabels.includes(label)
+      ? defaultLabels.filter((l) => l !== label)
+      : [...defaultLabels, label]
+    setLocalDefaultLabels(next)
+    setDefaultTaskLabels(next)
+    syncPref({ default_labels: next })
   }
 
   const displayName =
@@ -275,51 +324,53 @@ export default function SettingsPage() {
     profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
           Manage your Google account profile, preferences, and synced dropdown options.
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle>Profile &amp; Google Account</CardTitle>
-            <CardDescription>Synced from your Google OAuth session.</CardDescription>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">Profile &amp; Google Account</CardTitle>
+            <CardDescription className="text-xs">Synced from your Google OAuth session.</CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-4">
+          <CardContent className="flex items-center gap-3.5">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
                 alt={displayName}
-                className="h-14 w-14 rounded-full border object-cover"
+                className="h-12 w-12 rounded-full border object-cover"
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/15 text-primary">
-                <User className="h-6 w-6" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
+                <User className="h-5 w-5" />
               </div>
             )}
             <div className="min-w-0">
-              <p className="truncate text-base font-medium">{displayName}</p>
-              <p className="truncate text-sm text-muted-foreground">{displayEmail}</p>
-              <p className="mt-1 text-xs text-muted-foreground">Provider: Google OAuth</p>
+              <p className="truncate text-sm font-medium">{displayName}</p>
+              <p className="truncate text-xs text-muted-foreground">{displayEmail}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">Provider: Google OAuth</p>
             </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Application Preferences</CardTitle>
-            <CardDescription>Customize display theme and date formatting.</CardDescription>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">Application Preferences</CardTitle>
+            <CardDescription className="text-xs">
+              Customize theme, landing page, date format, and task defaults.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Theme</label>
+          <CardContent className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Theme</label>
               <Select value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -328,10 +379,10 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Landing Page</label>
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Landing Page</label>
               <Select value={landingPage} onValueChange={handleLandingPageChange}>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -343,10 +394,10 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Date Format</label>
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Date Format</label>
               <Select value={dateFormat} onValueChange={handleDateFormatChange}>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -356,10 +407,10 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Default Month</label>
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Default Month</label>
               <Select value={defaultMonthPref} onValueChange={handleDefaultMonthChange}>
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -368,15 +419,15 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground">
                 Default Task Type
               </label>
               <Select
                 value={defaultTaskType === '' ? '__none__' : defaultTaskType}
                 onValueChange={handleDefaultTaskTypeChange}
               >
-                <SelectTrigger>
+                <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -396,11 +447,11 @@ export default function SettingsPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className="text-xs font-medium text-muted-foreground">
-                Default Task Stack Labels (none selected by default)
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground">
+                Default Stack Labels
               </label>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 {TASK_LABEL_OPTIONS.map((label) => {
                   const selected = defaultLabels.includes(label)
                   return (
@@ -430,10 +481,152 @@ export default function SettingsPage() {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">Appearance &amp; Colors</CardTitle>
+            <CardDescription className="text-xs">
+              Customize your global accent color, background gradient, and flow direction.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-muted-foreground">Accent Color</label>
+              <div className="flex flex-wrap items-center gap-2">
+                {ACCENT_COLOR_PRESETS.map((preset) => {
+                  const active = accentColor.toLowerCase() === preset.value.toLowerCase()
+                  return (
+                    <button
+                      key={preset.value}
+                      type="button"
+                      onClick={() => setAccentColor(preset.value)}
+                      title={preset.name}
+                      aria-label={`Set accent color to ${preset.name}`}
+                      className={cn(
+                        'flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-105 cursor-pointer',
+                        active ? 'border-foreground scale-105' : 'border-transparent',
+                      )}
+                      style={{ backgroundColor: preset.value }}
+                    >
+                      {active && <Check className="h-3.5 w-3.5 text-white" />}
+                    </button>
+                  )
+                })}
+                <label
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                  title="Pick custom accent color"
+                >
+                  <input
+                    type="color"
+                    value={accentColor}
+                    onChange={(e) => setAccentColor(e.target.value)}
+                    className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                    aria-label="Custom accent color"
+                  />
+                  <span>Custom</span>
+                </label>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">
+                Background Color &amp; Gradient
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                {BACKGROUND_PRESETS.map((preset) => {
+                  const active = backgroundStyle === preset.id
+                  const preview = theme === 'dark' ? preset.dark : preset.light
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setBackgroundStyle(preset.id)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                        active
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
+                      )}
+                    >
+                      <span
+                        className="h-3.5 w-3.5 rounded-full border"
+                        style={preview ? { background: preview } : undefined}
+                      />
+                      <span>{preset.name}</span>
+                    </button>
+                  )
+                })}
+                <label
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                  title="Pick solid background color"
+                >
+                  <input
+                    type="color"
+                    value={/^#[0-9A-Fa-f]{6}$/.test(backgroundStyle) ? backgroundStyle : '#f8fafc'}
+                    onChange={(e) => setBackgroundStyle(e.target.value)}
+                    className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                    aria-label="Custom solid background color"
+                  />
+                  <span>Solid</span>
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs text-muted-foreground">Custom Gradient:</span>
+                <input
+                  type="color"
+                  value={gradStart}
+                  onChange={(e) => setGradStart(e.target.value)}
+                  className="h-7 w-7 cursor-pointer rounded border bg-transparent p-0.5"
+                  aria-label="Gradient start color"
+                />
+                <span className="text-xs text-muted-foreground">→</span>
+                <input
+                  type="color"
+                  value={gradEnd}
+                  onChange={(e) => setGradEnd(e.target.value)}
+                  className="h-7 w-7 cursor-pointer rounded border bg-transparent p-0.5"
+                  aria-label="Gradient end color"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() =>
+                    setBackgroundStyle(
+                      `linear-gradient(${gradientDirection}, ${gradStart} 0%, ${gradEnd} 100%)`,
+                    )
+                  }
+                >
+                  Apply Gradient
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-xs text-muted-foreground">Flow Direction:</span>
+                {GRADIENT_DIRECTIONS.map((dir) => (
+                  <button
+                    key={dir.value}
+                    type="button"
+                    onClick={() => setGradientDirection(dir.value as GradientDirection)}
+                    className={cn(
+                      'rounded-md border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                      gradientDirection === dir.value
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )}
+                  >
+                    {dir.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <DropdownOptionSection
           title="Attendance Dropdown Options"
-          description="Add, rename, recolor, or remove attendance statuses stored in Supabase."
+          description="Add, rename, recolor, or remove attendance statuses."
           category="attendance"
           options={attendanceOptions}
           loading={loading}
@@ -443,10 +636,10 @@ export default function SettingsPage() {
         />
 
         <DropdownOptionSection
-          title="Task Status Dropdown Options"
-          description="Add, rename, recolor, or remove task statuses stored in Supabase."
-          category="task_status"
-          options={taskStatusOptions}
+          title="Task Type Dropdown Options"
+          description="Add, rename, recolor, or remove task types."
+          category="task_type"
+          options={taskTypeOptions}
           loading={loading}
           onAdd={addOption}
           onEdit={editOption}
@@ -454,10 +647,10 @@ export default function SettingsPage() {
         />
 
         <DropdownOptionSection
-          title="Task Type Dropdown Options"
-          description="Customize task types (Task, Improvement, Bug, Feature, Sub Task) stored in Supabase."
-          category="task_type"
-          options={taskTypeOptions}
+          title="Task Status Dropdown Options"
+          description="Add, rename, recolor, or remove task statuses."
+          category="task_status"
+          options={taskStatusOptions}
           loading={loading}
           onAdd={addOption}
           onEdit={editOption}
