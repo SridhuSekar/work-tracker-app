@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMonthContext } from '@/contexts/MonthContext'
+import { useTheme } from '@/contexts/ThemeContext'
 import { useToast } from '@/contexts/ToastContext'
 import { useDropdownOptions } from '@/hooks/useDropdownOptions'
 import { useGrowthSheet } from '@/hooks/useGrowthSheet'
@@ -20,6 +21,7 @@ import {
 
 export default function ReportsPage() {
   const { month, year } = useMonthContext()
+  const { theme, accentColor } = useTheme()
   const { showToast } = useToast()
   const {
     attendanceOptions,
@@ -78,6 +80,8 @@ export default function ReportsPage() {
         attendanceSummary,
         attendanceByDate,
         tasks,
+        theme,
+        accentColor,
       })
       showToast({ title: 'PDF report exported', variant: 'success' })
     } catch (err) {
