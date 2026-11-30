@@ -101,7 +101,10 @@ function TaskFormContent({
       : (taskTypeOptions.find((o) => o.is_default)?.label ?? taskTypeOptions[0]?.label ?? '')
 
   const [taskDate, setTaskDate] = useState(task ? task.task_date : initialDate)
-  const [ticketId, setTicketId] = useState(task?.ticket_id ?? '')
+  const [ticketId, setTicketId] = useState(() => {
+    if (task?.ticket_id?.trim()) return task.ticket_id
+    return task?.title ? (extractTicketId(task.title) ?? '') : ''
+  })
   const [title, setTitle] = useState(task?.title ?? '')
   const [status, setStatus] = useState(task ? task.status : defaultStatus)
   const [taskType, setTaskType] = useState(task ? (task.task_type ?? '') : defaultTaskType)
@@ -116,7 +119,7 @@ function TaskFormContent({
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([])
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [ticketIdTouched, setTicketIdTouched] = useState(Boolean(task?.ticket_id))
+  const [ticketIdTouched, setTicketIdTouched] = useState(Boolean(task?.ticket_id?.trim()))
 
   const toggleLabel = (label: string) => {
     setLabels((prev) =>

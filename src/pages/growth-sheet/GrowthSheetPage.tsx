@@ -782,22 +782,20 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                           className="flex flex-col gap-2 px-4 py-3 hover:bg-muted/30 sm:flex-row sm:items-start sm:justify-between"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              {task.ticket_id && (
-                                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium">
-                                  <HighlightText text={task.ticket_id} query={searchQuery} />
-                                </span>
-                              )}
+                            <div className="flex min-w-0 items-center gap-2">
                               {task.task_type && (
-                                <StatusPill
-                                  label={task.task_type}
-                                  color={getOptionColor('task_type', task.task_type)}
-                                />
+                                <span className="shrink-0">
+                                  <StatusPill
+                                    label={task.task_type}
+                                    color={getOptionColor('task_type', task.task_type)}
+                                  />
+                                </span>
                               )}
                               <button
                                 type="button"
                                 onClick={() => onViewTask(task)}
-                                className="text-left text-[15px] font-medium hover:text-primary hover:underline"
+                                title={task.title}
+                                className="min-w-0 truncate text-left text-[15px] font-medium hover:text-primary hover:underline"
                               >
                                 <HighlightText text={task.title} query={searchQuery} />
                               </button>
@@ -806,7 +804,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                   key={label}
                                   variant="outline"
                                   className={cn(
-                                    'text-[10px]',
+                                    'shrink-0 text-[10px]',
                                     label === 'Frontend'
                                       ? 'border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300'
                                       : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
@@ -815,7 +813,9 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                   {label}
                                 </Badge>
                               ))}
-                              <StatusPill label={task.status} color={statusColor} />
+                              <span className="shrink-0">
+                                <StatusPill label={task.status} color={statusColor} />
+                              </span>
                             </div>
 
                             {task.comments && (
