@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Bold, Italic, List, ListOrdered } from 'lucide-react'
+import { AppTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/utils/cn'
 import { sanitizeRichHtml, toEditorHtml } from '@/utils/richText'
 
@@ -69,47 +70,51 @@ export function RichTextEditor({
   return (
     <div className="overflow-hidden rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring">
       <div className="flex items-center gap-0.5 border-b bg-muted/30 px-2 py-1">
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => runCommand('bold')}
-          className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-          title="Bold (Ctrl+B)"
-          aria-label="Bold"
-        >
-          <Bold className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => runCommand('italic')}
-          className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-          title="Italic (Ctrl+I)"
-          aria-label="Italic"
-        >
-          <Italic className="h-3.5 w-3.5" />
-        </button>
+        <AppTooltip content="Bold (Ctrl+B)">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runCommand('bold')}
+            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="Bold"
+          >
+            <Bold className="h-3.5 w-3.5" />
+          </button>
+        </AppTooltip>
+        <AppTooltip content="Italic (Ctrl+I)">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runCommand('italic')}
+            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="Italic"
+          >
+            <Italic className="h-3.5 w-3.5" />
+          </button>
+        </AppTooltip>
         <div className="mx-1 h-4 w-px bg-border" />
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => runCommand('insertUnorderedList')}
-          className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-          title="Bulleted list"
-          aria-label="Bulleted list"
-        >
-          <List className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => runCommand('insertOrderedList')}
-          className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-          title="Numbered list"
-          aria-label="Numbered list"
-        >
-          <ListOrdered className="h-3.5 w-3.5" />
-        </button>
+        <AppTooltip content="Bulleted list">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runCommand('insertUnorderedList')}
+            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="Bulleted list"
+          >
+            <List className="h-3.5 w-3.5" />
+          </button>
+        </AppTooltip>
+        <AppTooltip content="Numbered list">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runCommand('insertOrderedList')}
+            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="Numbered list"
+          >
+            <ListOrdered className="h-3.5 w-3.5" />
+          </button>
+        </AppTooltip>
       </div>
 
       <div className="relative">

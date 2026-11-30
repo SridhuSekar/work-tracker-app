@@ -1,5 +1,6 @@
 import { BrowserRouter } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { MonthProvider } from '@/contexts/MonthContext'
 import { ThemeProvider } from '@/contexts/ThemeContext'
@@ -13,9 +14,11 @@ function App() {
         <AuthProvider>
           <ThemeProvider>
             <MonthProvider>
-              <BrowserRouter>
-                <AppRoutes />
-              </BrowserRouter>
+              <TooltipProvider delayDuration={250}>
+                <BrowserRouter>
+                  <AppRoutes />
+                </BrowserRouter>
+              </TooltipProvider>
             </MonthProvider>
           </ThemeProvider>
         </AuthProvider>

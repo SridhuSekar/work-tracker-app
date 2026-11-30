@@ -23,6 +23,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { AppTooltip } from '@/components/ui/tooltip'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
 import { HighlightText } from '@/components/common/HighlightText'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
@@ -442,17 +443,18 @@ export default function GrowthSheetPage() {
               className="w-full sm:w-auto"
             />
             {hasActiveFilters && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0"
-                onClick={clearFilters}
-                title="Clear filters"
-                aria-label="Clear filters"
-              >
-                <FilterX className="h-3.5 w-3.5" />
-              </Button>
+              <AppTooltip content="Clear filters">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 shrink-0"
+                  onClick={clearFilters}
+                  aria-label="Clear filters"
+                >
+                  <FilterX className="h-3.5 w-3.5" />
+                </Button>
+              </AppTooltip>
             )}
           </div>
         </CardContent>
@@ -791,14 +793,18 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                   />
                                 </span>
                               )}
-                              <button
-                                type="button"
-                                onClick={() => onViewTask(task)}
-                                title={task.title}
-                                className="min-w-0 truncate text-left text-[15px] font-medium hover:text-primary hover:underline"
+                              <AppTooltip
+                                content={task.title}
+                                contentClassName="max-w-[70vw] whitespace-normal break-words"
                               >
-                                <HighlightText text={task.title} query={searchQuery} />
-                              </button>
+                                <button
+                                  type="button"
+                                  onClick={() => onViewTask(task)}
+                                  className="min-w-0 truncate text-left text-[15px] font-medium hover:text-primary hover:underline"
+                                >
+                                  <HighlightText text={task.title} query={searchQuery} />
+                                </button>
+                              </AppTooltip>
                               {(task.labels ?? []).map((label) => (
                                 <Badge
                                   key={label}
@@ -882,50 +888,54 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                           </div>
 
                           <div className="flex shrink-0 items-center gap-1 self-end sm:self-center">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => onViewTask(task)}
-                              title="View details"
-                              aria-label="View task details"
-                            >
-                              <Eye className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => onEditTask(task)}
-                              title="Edit task"
-                              aria-label="Edit task"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => onDuplicateTask(task)}
-                              title="Duplicate task"
-                              aria-label="Duplicate task"
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive hover:text-destructive"
-                              onClick={() => onDeleteTask(task)}
-                              title="Delete task"
-                              aria-label="Delete task"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            <AppTooltip content="View details">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => onViewTask(task)}
+                                aria-label="View task details"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </Button>
+                            </AppTooltip>
+                            <AppTooltip content="Edit task">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => onEditTask(task)}
+                                aria-label="Edit task"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                            </AppTooltip>
+                            <AppTooltip content="Duplicate task">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => onDuplicateTask(task)}
+                                aria-label="Duplicate task"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </Button>
+                            </AppTooltip>
+                            <AppTooltip content="Delete task">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:text-destructive"
+                                onClick={() => onDeleteTask(task)}
+                                aria-label="Delete task"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </AppTooltip>
                           </div>
                         </div>
                       )

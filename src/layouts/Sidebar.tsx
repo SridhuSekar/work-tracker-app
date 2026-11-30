@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react'
+import { AppTooltip } from '@/components/ui/tooltip'
 import { useTheme } from '@/contexts/ThemeContext'
 import { cn } from '@/utils/cn'
 
@@ -66,19 +67,20 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            className="hidden rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground lg:inline-flex"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
+          <AppTooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="bottom">
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="hidden rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground lg:inline-flex"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+          </AppTooltip>
 
           <button
             type="button"
@@ -92,24 +94,26 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
 
         <nav className="flex-1 space-y-1 p-2.5" aria-label="Main navigation">
           {navItems.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={onClose}
-              title={collapsed ? label : undefined}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  collapsed && 'lg:justify-center lg:px-0',
-                  isActive
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-                )
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className={cn('truncate', collapsed && 'lg:hidden')}>{label}</span>
-            </NavLink>
+            <AppTooltip key={to} content={collapsed ? label : undefined} side="right">
+              <div>
+                <NavLink
+                  to={to}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      collapsed && 'lg:justify-center lg:px-0',
+                      isActive
+                        ? 'bg-primary/10 text-primary'
+                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    )
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className={cn('truncate', collapsed && 'lg:hidden')}>{label}</span>
+                </NavLink>
+              </div>
+            </AppTooltip>
           ))}
         </nav>
 

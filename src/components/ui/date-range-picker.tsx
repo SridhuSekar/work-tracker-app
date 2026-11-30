@@ -12,6 +12,7 @@ import {
 } from 'date-fns'
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { AppTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/utils/cn'
 
 interface DateRangePickerProps {
@@ -156,20 +157,21 @@ export function DateRangePicker({
           <span className="truncate">{displayLabel}</span>
         </Button>
         {(startDate || endDate) && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onChange('', '')
-              setAnchorDate(null)
-              setHoverDate(null)
-            }}
-            className="ml-1 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-            aria-label="Clear date range"
-            title="Clear date range"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
+          <AppTooltip content="Clear date range">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                onChange('', '')
+                setAnchorDate(null)
+                setHoverDate(null)
+              }}
+              className="ml-1 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label="Clear date range"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </AppTooltip>
         )}
       </div>
 

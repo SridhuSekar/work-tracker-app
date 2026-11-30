@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Pencil, Plus, Trash2, User, X } from 'lucide-react'
+import { Check, Pencil, Plus, RotateCcw, Trash2, User, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -11,12 +11,14 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { AppTooltip } from '@/components/ui/tooltip'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
   ACCENT_COLOR_PRESETS,
   BACKGROUND_PRESETS,
+  DEFAULT_ACCENT_COLOR,
   GRADIENT_DIRECTIONS,
   type GradientDirection,
   type ThemeMode,
@@ -235,6 +237,20 @@ export default function SettingsPage() {
   } = useTheme()
   const [gradStart, setGradStart] = useState('#eff6ff')
   const [gradEnd, setGradEnd] = useState('#fdf2f8')
+
+  const isDefaultAppearance =
+    accentColor.toLowerCase() === DEFAULT_ACCENT_COLOR.toLowerCase() &&
+    backgroundStyle === 'default' &&
+    gradientDirection === '45deg'
+
+  const handleResetAppearance = () => {
+    setAccentColor(DEFAULT_ACCENT_COLOR)
+    setBackgroundStyle('default')
+    setGradientDirection('45deg')
+    setGradStart('#eff6ff')
+    setGradEnd('#fdf2f8')
+    showToast({ title: 'Appearance reset to defaults', variant: 'success' })
+  }
   const {
     attendanceOptions,
     taskStatusOptions,
@@ -483,11 +499,26 @@ export default function SettingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Appearance &amp; Colors</CardTitle>
-            <CardDescription className="text-xs">
-              Customize your global accent color, background gradient, and flow direction.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
+            <div className="space-y-1">
+              <CardTitle className="text-sm">Appearance &amp; Colors</CardTitle>
+              <CardDescription className="text-xs">
+                Customize your global accent color, background gradient, and flow direction.
+              </CardDescription>
+            </div>
+            <AppTooltip content="Reset appearance to default">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 shrink-0 gap-1.5 px-2.5 text-xs"
+                onClick={handleResetAppearance}
+                disabled={isDefaultAppearance}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset</span>
+              </Button>
+            </AppTooltip>
           </CardHeader>
           <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -496,35 +527,34 @@ export default function SettingsPage() {
                 {ACCENT_COLOR_PRESETS.map((preset) => {
                   const active = accentColor.toLowerCase() === preset.value.toLowerCase()
                   return (
-                    <button
-                      key={preset.value}
-                      type="button"
-                      onClick={() => setAccentColor(preset.value)}
-                      title={preset.name}
-                      aria-label={`Set accent color to ${preset.name}`}
-                      className={cn(
-                        'flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-105 cursor-pointer',
-                        active ? 'border-foreground scale-105' : 'border-transparent',
-                      )}
-                      style={{ backgroundColor: preset.value }}
-                    >
-                      {active && <Check className="h-3.5 w-3.5 text-white" />}
-                    </button>
+                    <AppTooltip key={preset.value} content={preset.name}>
+                      <button
+                        type="button"
+                        onClick={() => setAccentColor(preset.value)}
+                        aria-label={`Set accent color to ${preset.name}`}
+                        className={cn(
+                          'flex h-7 w-7 items-center justify-center rounded-full border-2 transition-transform hover:scale-105 cursor-pointer',
+                          active ? 'border-foreground scale-105' : 'border-transparent',
+                        )}
+                        style={{ backgroundColor: preset.value }}
+                      >
+                        {active && <Check className="h-3.5 w-3.5 text-white" />}
+                      </button>
+                    </AppTooltip>
                   )
                 })}
-                <label
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                  title="Pick custom accent color"
-                >
-                  <input
-                    type="color"
-                    value={accentColor}
-                    onChange={(e) => setAccentColor(e.target.value)}
-                    className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
-                    aria-label="Custom accent color"
-                  />
-                  <span>Custom</span>
-                </label>
+                <AppTooltip content="Pick custom accent color">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <input
+                      type="color"
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                      className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                      aria-label="Custom accent color"
+                    />
+                    <span>Custom</span>
+                  </label>
+                </AppTooltip>
               </div>
             </div>
             <div className="space-y-2">
@@ -555,19 +585,18 @@ export default function SettingsPage() {
                     </button>
                   )
                 })}
-                <label
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                  title="Pick solid background color"
-                >
-                  <input
-                    type="color"
-                    value={/^#[0-9A-Fa-f]{6}$/.test(backgroundStyle) ? backgroundStyle : '#f8fafc'}
-                    onChange={(e) => setBackgroundStyle(e.target.value)}
-                    className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
-                    aria-label="Custom solid background color"
-                  />
-                  <span>Solid</span>
-                </label>
+                <AppTooltip content="Pick solid background color">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <input
+                      type="color"
+                      value={/^#[0-9A-Fa-f]{6}$/.test(backgroundStyle) ? backgroundStyle : '#f8fafc'}
+                      onChange={(e) => setBackgroundStyle(e.target.value)}
+                      className="h-4 w-4 cursor-pointer rounded border-0 bg-transparent p-0"
+                      aria-label="Custom solid background color"
+                    />
+                    <span>Solid</span>
+                  </label>
+                </AppTooltip>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
