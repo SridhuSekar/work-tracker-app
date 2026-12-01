@@ -20,6 +20,7 @@ import {
   Plus,
   Search,
   Settings2,
+  SlidersHorizontal,
   Trash2,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -95,6 +96,7 @@ export default function GrowthSheetPage() {
   const [attendanceFilter, setAttendanceFilter] = useState(ALL_ATTENDANCE_VALUE)
   const [startDateFilter, setStartDateFilter] = useState('')
   const [endDateFilter, setEndDateFilter] = useState('')
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const [formOpen, setFormOpen] = useState(false)
   const [formDate, setFormDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
@@ -151,12 +153,17 @@ export default function GrowthSheetPage() {
     labelFilter !== ALL_LABELS_VALUE,
   )
 
-  const hasActiveFilters = Boolean(
-    hasTaskFilters ||
+  const hasNonSearchFilters = Boolean(
+    statusFilter !== ALL_STATUS_VALUE ||
+    typeFilter !== ALL_TYPES_VALUE ||
+    projectFilter !== ALL_PROJECTS_VALUE ||
+    labelFilter !== ALL_LABELS_VALUE ||
     attendanceFilter !== ALL_ATTENDANCE_VALUE ||
     startDateFilter ||
     endDateFilter,
   )
+
+  const hasActiveFilters = Boolean(deferredSearchQuery.trim() || hasNonSearchFilters)
 
   const filteredTasksByDate = useMemo(() => {
     const q = deferredSearchQuery.trim().toLowerCase()
@@ -310,24 +317,25 @@ export default function GrowthSheetPage() {
     <div className="space-y-3.5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Growth Sheet</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Growth Sheet</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
             {format(new Date(year, month, 1), 'MMMM yyyy')} — Daily attendance, action items, and
             ticket logs.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-1 sm:gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
             onClick={toggleAllDays}
           >
             {allVisibleExpanded ? (
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
             ) : (
-              <ChevronDown className="h-4 w-4" />
+              <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />
             )}
             <span>{allVisibleExpanded ? 'Collapse All' : 'Expand All'}</span>
           </Button>
@@ -335,17 +343,19 @@ export default function GrowthSheetPage() {
             type="button"
             variant="outline"
             size="sm"
+            className="h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
             onClick={() => navigate('/settings')}
           >
-            <Settings2 className="h-4 w-4" />
+            <Settings2 className="h-3 w-3 sm:h-4 sm:w-4" />
             <span>Edit Dropdowns</span>
           </Button>
           <Button
             type="button"
             size="sm"
+            className="ml-auto h-8 shrink-0 gap-1 px-2 text-[11px] sm:ml-0 sm:gap-1.5 sm:px-3 sm:text-xs"
             onClick={() => openAddTask(format(new Date(year, month, 1), 'yyyy-MM-dd'))}
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
             <span>Add Task</span>
           </Button>
         </div>
@@ -353,135 +363,164 @@ export default function GrowthSheetPage() {
 
       {/* Filters Toolbar */}
       <Card>
-        <CardContent className="flex flex-wrap items-center gap-2 p-2.5">
-          <div className="relative min-w-[180px] flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search title, ticket ID, comments..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-8 pl-8 text-xs"
-            />
+        <CardContent className="flex flex-col gap-0 p-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
+          <div className="flex w-full items-center gap-2 lg:min-w-[180px] lg:flex-1">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search title, ticket ID, comments..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+            <AppTooltip content={mobileFiltersOpen ? 'Hide filters' : 'Show filters'}>
+              <Button
+                type="button"
+                variant={mobileFiltersOpen || hasNonSearchFilters ? 'secondary' : 'outline'}
+                size="icon"
+                className="relative h-8 w-8 shrink-0 lg:hidden"
+                onClick={() => setMobileFiltersOpen((prev) => !prev)}
+                aria-expanded={mobileFiltersOpen}
+                aria-label={mobileFiltersOpen ? 'Hide filters' : 'Show filters'}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                {hasNonSearchFilters && (
+                  <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-primary" />
+                )}
+              </Button>
+            </AppTooltip>
           </div>
 
-          <Select value={projectFilter} onValueChange={setProjectFilter}>
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[130px]">
-              <SelectValue placeholder="Project" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_PROJECTS_VALUE}>All Projects</SelectItem>
-              {projectOptions.map((opt) => (
-                <SelectItem key={opt.id} value={opt.label}>
-                  <span className="inline-flex min-w-0 max-w-full items-center gap-2">
-                    <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{opt.label}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[120px]">
-              <SelectValue placeholder="Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_TYPES_VALUE}>All Types</SelectItem>
-              {taskTypeOptions.map((opt) => (
-                <SelectItem key={opt.id} value={opt.label}>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: opt.color }}
-                    />
-                    {opt.label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[125px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_STATUS_VALUE}>All Statuses</SelectItem>
-              {taskStatusOptions.map((opt) => (
-                <SelectItem key={opt.id} value={opt.label}>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: opt.color }}
-                    />
-                    {opt.label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={labelFilter} onValueChange={setLabelFilter}>
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[115px]">
-              <SelectValue placeholder="Label" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_LABELS_VALUE}>All Labels</SelectItem>
-              {TASK_LABEL_OPTIONS.map((label) => (
-                <SelectItem key={label} value={label}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={attendanceFilter} onValueChange={setAttendanceFilter}>
-            <SelectTrigger className="h-8 w-full text-xs sm:w-[135px]">
-              <SelectValue placeholder="Attendance" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_ATTENDANCE_VALUE}>All Attendance</SelectItem>
-              <SelectItem value={UNSET_ATTENDANCE_VALUE}>Not Set</SelectItem>
-              {attendanceOptions.map((opt) => (
-                <SelectItem key={opt.id} value={opt.label}>
-                  <span className="inline-flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: opt.color }}
-                    />
-                    {opt.label}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <div className="flex w-full items-center gap-1.5 sm:w-auto">
-            <DateRangePicker
-              startDate={startDateFilter}
-              endDate={endDateFilter}
-              defaultMonth={month}
-              defaultYear={year}
-              onChange={(start, end) => {
-                setStartDateFilter(start)
-                setEndDateFilter(end)
-              }}
-              className="w-full sm:w-auto"
-            />
-            {hasActiveFilters && (
-              <AppTooltip content="Clear filters">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 shrink-0"
-                  onClick={clearFilters}
-                  aria-label="Clear filters"
-                >
-                  <FilterX className="h-3.5 w-3.5" />
-                </Button>
-              </AppTooltip>
+          <div
+            className={cn(
+              'grid w-full transition-[grid-template-rows,opacity] duration-200 ease-in-out lg:block lg:w-auto lg:opacity-100',
+              mobileFiltersOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
             )}
+          >
+            <div className="overflow-hidden lg:overflow-visible">
+              <div className="grid w-full grid-cols-2 gap-2 pt-2 sm:grid-cols-3 lg:flex lg:w-auto lg:flex-wrap lg:items-center lg:pt-0">
+            <Select value={projectFilter} onValueChange={setProjectFilter}>
+              <SelectTrigger className="h-8 w-full text-xs lg:w-[130px]">
+                <SelectValue placeholder="Project" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_PROJECTS_VALUE}>All Projects</SelectItem>
+                {projectOptions.map((opt) => (
+                  <SelectItem key={opt.id} value={opt.label}>
+                    <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+                      <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{opt.label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="h-8 w-full text-xs lg:w-[120px]">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_TYPES_VALUE}>All Types</SelectItem>
+                {taskTypeOptions.map((opt) => (
+                  <SelectItem key={opt.id} value={opt.label}>
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: opt.color }}
+                      />
+                      {opt.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="h-8 w-full text-xs lg:w-[125px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_STATUS_VALUE}>All Statuses</SelectItem>
+                {taskStatusOptions.map((opt) => (
+                  <SelectItem key={opt.id} value={opt.label}>
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: opt.color }}
+                      />
+                      {opt.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={labelFilter} onValueChange={setLabelFilter}>
+              <SelectTrigger className="h-8 w-full text-xs lg:w-[115px]">
+                <SelectValue placeholder="Label" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_LABELS_VALUE}>All Labels</SelectItem>
+                {TASK_LABEL_OPTIONS.map((label) => (
+                  <SelectItem key={label} value={label}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={attendanceFilter} onValueChange={setAttendanceFilter}>
+              <SelectTrigger className="h-8 w-full text-xs lg:w-[135px]">
+                <SelectValue placeholder="Attendance" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_ATTENDANCE_VALUE}>All Attendance</SelectItem>
+                <SelectItem value={UNSET_ATTENDANCE_VALUE}>Not Set</SelectItem>
+                {attendanceOptions.map((opt) => (
+                  <SelectItem key={opt.id} value={opt.label}>
+                    <span className="inline-flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: opt.color }}
+                      />
+                      {opt.label}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <div className="flex w-full items-center gap-1.5 sm:w-auto">
+              <DateRangePicker
+                startDate={startDateFilter}
+                endDate={endDateFilter}
+                defaultMonth={month}
+                defaultYear={year}
+                onChange={(start, end) => {
+                  setStartDateFilter(start)
+                  setEndDateFilter(end)
+                }}
+                className="w-full sm:w-auto"
+              />
+              {hasActiveFilters && (
+                <AppTooltip content="Clear filters">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    onClick={clearFilters}
+                    aria-label="Clear filters"
+                  >
+                    <FilterX className="h-3.5 w-3.5" />
+                  </Button>
+                </AppTooltip>
+              )}
+            </div>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -688,30 +727,32 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
               }}
               aria-expanded={!isCollapsed}
               className={cn(
-                'flex cursor-pointer select-none flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]',
+                'flex cursor-pointer select-none flex-nowrap items-center justify-between gap-1.5 px-2.5 py-2 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04] sm:gap-2.5 sm:px-3.5',
                 isCollapsed || dayTasks.length === 0 ? 'rounded-xl' : 'rounded-t-xl',
               )}
             >
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="inline-flex min-w-[118px] items-center gap-1.5">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
+                <div className="inline-flex min-w-[78px] shrink-0 items-center gap-1 sm:min-w-[118px] sm:gap-1.5">
                   <ChevronDown
                     className={cn(
-                      'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200',
+                      'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200 sm:h-4 sm:w-4',
                       isCollapsed && '-rotate-90',
                     )}
                   />
-                  <span className="text-sm font-semibold">{format(day, 'MMM - dd')}</span>
-                  <span className="text-xs text-muted-foreground">{format(day, 'EEE')}</span>
+                  <span className="text-xs font-semibold sm:text-sm">{format(day, 'MMM - dd')}</span>
+                  <span className="text-[11px] text-muted-foreground sm:text-xs">
+                    {format(day, 'EEE')}
+                  </span>
                 </div>
 
-                <div onClick={(e) => e.stopPropagation()}>
+                <div className="min-w-0" onClick={(e) => e.stopPropagation()}>
                   <Select
                     value={attendance?.status ?? ''}
                     onValueChange={(val) =>
                       onSetAttendance(dateStr, val === CLEAR_ATTENDANCE_VALUE ? '' : val)
                     }
                   >
-                    <SelectTrigger className="h-7 w-[155px] gap-2 px-2.5 text-xs">
+                    <SelectTrigger className="h-7 w-[96px] gap-1 px-2 text-[11px] sm:w-[155px] sm:gap-2 sm:px-2.5 sm:text-xs">
                       {attendance ? (
                         <span className="inline-flex items-center gap-1.5 truncate">
                           <span
@@ -723,7 +764,15 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                           <span className="truncate font-medium">{attendance.status}</span>
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">Set Attendance</span>
+                        <span className="truncate text-muted-foreground">
+                          <span
+                            className="sm:hidden"
+                            style={weekend ? { color: weekendOptionColor } : undefined}
+                          >
+                            {weekend ? 'Weekend' : 'Attendance'}
+                          </span>
+                          <span className="hidden sm:inline">Set Attendance</span>
+                        </span>
                       )}
                     </SelectTrigger>
                     <SelectContent>
@@ -759,7 +808,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                         )
                       }
                     >
-                      <SelectTrigger className="h-7 w-[112px] px-2.5 text-xs">
+                      <SelectTrigger className="h-7 w-[78px] gap-1 px-1.5 text-[11px] sm:w-[112px] sm:px-2.5 sm:text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -772,7 +821,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                 )}
 
                 {today && (
-                  <Badge variant="default" className="text-[10px]">
+                  <Badge variant="default" className="hidden text-[10px] sm:inline-flex">
                     Today
                   </Badge>
                 )}
@@ -785,14 +834,14 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                       borderColor: `${weekendOptionColor}60`,
                       color: weekendOptionColor,
                     }}
-                    className="text-[11px] font-medium"
+                    className="hidden text-[11px] font-medium sm:inline-flex"
                   >
                     Weekend
                   </Badge>
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
                 {dayTasks.length > 0 && (
                   <div className="hidden items-center gap-1.5 md:flex">
                     {Array.from(statusCounts.entries()).map(([statusLabel, count]) => {
@@ -814,21 +863,26 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                     })}
                   </div>
                 )}
-                <span className="rounded-full bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  {dayTasks.length} {dayTasks.length === 1 ? 'task' : 'tasks'}
+                <span className="rounded-full bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:px-2 sm:text-[11px]">
+                  <span>{dayTasks.length}</span>
+                  <span className="hidden sm:inline">
+                    {' '}
+                    {dayTasks.length === 1 ? 'task' : 'tasks'}
+                  </span>
                 </span>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-7 px-2 text-xs"
+                  className="h-7 w-7 p-0 text-xs sm:w-auto sm:px-2"
+                  aria-label="Add task"
                   onClick={(e) => {
                     e.stopPropagation()
                     onOpenAddTask(dateStr)
                   }}
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add</span>
+                  <span className="hidden sm:inline">Add</span>
                 </Button>
               </div>
             </div>
@@ -846,9 +900,9 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                       const statusColor = getOptionColor('task_status', task.status)
                       const hasDetails = Boolean(
                         task.comments ||
-                          task.ticket_url ||
-                          task.frontend_pr_url ||
-                          task.backend_pr_url,
+                        task.ticket_url ||
+                        task.frontend_pr_url ||
+                        task.backend_pr_url,
                       )
                       const isTaskExpanded = Boolean(expandedTasks[task.id])
 
@@ -862,33 +916,32 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-center gap-2">
-                              {hasDetails ? (
-                                <AppTooltip
-                                  content={isTaskExpanded ? 'Collapse details' : 'Expand details'}
+                              <AppTooltip
+                                content={isTaskExpanded ? 'Collapse details' : 'Expand details'}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => toggleTaskExpand(task.id)}
+                                  aria-expanded={isTaskExpanded}
+                                  aria-label={
+                                    isTaskExpanded ? 'Collapse task details' : 'Expand task details'
+                                  }
+                                  className={cn(
+                                    'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
+                                    !hasDetails && 'sm:invisible sm:pointer-events-none',
+                                  )}
                                 >
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleTaskExpand(task.id)}
-                                    aria-expanded={isTaskExpanded}
-                                    aria-label={
-                                      isTaskExpanded ? 'Collapse task details' : 'Expand task details'
-                                    }
-                                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                                  >
-                                    <ChevronDown
-                                      className={cn(
-                                        'h-3.5 w-3.5 transition-transform duration-200',
-                                        !isTaskExpanded && '-rotate-90',
-                                      )}
-                                    />
-                                  </button>
-                                </AppTooltip>
-                              ) : (
-                                <span className="w-5 shrink-0" aria-hidden="true" />
-                              )}
+                                  <ChevronDown
+                                    className={cn(
+                                      'h-3.5 w-3.5 transition-transform duration-200',
+                                      !isTaskExpanded && '-rotate-90',
+                                    )}
+                                  />
+                                </button>
+                              </AppTooltip>
                               {task.project_name && (
                                 <AppTooltip content={task.project_name}>
-                                  <span className="inline-flex max-w-[140px] shrink-0 items-center gap-1.5 rounded-md border bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground">
+                                  <span className="hidden max-w-[140px] shrink-0 items-center gap-1.5 rounded-md border bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground sm:inline-flex">
                                     <ProjectIcon
                                       color={getOptionColor('project', task.project_name)}
                                       className="h-3.5 w-3.5 shrink-0"
@@ -898,12 +951,29 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                 </AppTooltip>
                               )}
                               {task.task_type && (
-                                <span className="shrink-0">
-                                  <StatusPill
-                                    label={task.task_type}
-                                    color={getOptionColor('task_type', task.task_type)}
-                                  />
-                                </span>
+                                <>
+                                  <AppTooltip content={task.task_type} delayDuration={150}>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full sm:hidden"
+                                      aria-label={`Task type: ${task.task_type}`}
+                                    >
+                                      <span
+                                        className="h-2.5 w-2.5 rounded-full"
+                                        style={{
+                                          backgroundColor: getOptionColor('task_type', task.task_type),
+                                        }}
+                                      />
+                                    </button>
+                                  </AppTooltip>
+                                  <span className="hidden shrink-0 sm:inline-flex">
+                                    <StatusPill
+                                      label={task.task_type}
+                                      color={getOptionColor('task_type', task.task_type)}
+                                    />
+                                  </span>
+                                </>
                               )}
                               <AppTooltip
                                 content={task.title}
@@ -912,11 +982,14 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                 <button
                                   type="button"
                                   onClick={() => onViewTask(task)}
-                                  className="min-w-0 flex-1 truncate text-left text-[14px] font-medium hover:text-primary hover:underline"
+                                  className="min-w-0 flex-1 truncate text-left text-[13px] font-medium hover:text-primary hover:underline sm:text-[14px]"
                                 >
                                   <HighlightText text={task.title} query={searchQuery} />
                                 </button>
                               </AppTooltip>
+                              <span className="shrink-0 sm:hidden">
+                                <StatusPill label={task.status} color={statusColor} />
+                              </span>
                             </div>
 
                             {hasDetails && (
@@ -942,68 +1015,84 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                     {(task.ticket_url ||
                                       task.frontend_pr_url ||
                                       task.backend_pr_url) && (
-                                      <div className="flex flex-wrap items-center gap-3">
-                                        {task.ticket_url && (
-                                          <span className="inline-flex items-center gap-1">
-                                            <a
-                                              href={task.ticket_url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
-                                            >
-                                              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                                              <span>Ticket Link</span>
-                                            </a>
-                                            <CopyLinkButton
-                                              url={task.ticket_url}
-                                              label="Ticket link"
-                                            />
-                                          </span>
-                                        )}
-                                        {task.frontend_pr_url && (
-                                          <span className="inline-flex items-center gap-1">
-                                            <a
-                                              href={task.frontend_pr_url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
-                                            >
-                                              <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                              <span>Frontend PR</span>
-                                            </a>
-                                            <CopyLinkButton
-                                              url={task.frontend_pr_url}
-                                              label="Frontend PR link"
-                                            />
-                                          </span>
-                                        )}
-                                        {task.backend_pr_url && (
-                                          <span className="inline-flex items-center gap-1">
-                                            <a
-                                              href={task.backend_pr_url}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
-                                            >
-                                              <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                              <span>Backend PR</span>
-                                            </a>
-                                            <CopyLinkButton
-                                              url={task.backend_pr_url}
-                                              label="Backend PR link"
-                                            />
-                                          </span>
-                                        )}
-                                      </div>
-                                    )}
+                                        <div className="flex flex-wrap items-center gap-3">
+                                          {task.ticket_url && (
+                                            <span className="inline-flex items-center gap-1">
+                                              <a
+                                                href={task.ticket_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
+                                              >
+                                                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                                                <span>Ticket Link</span>
+                                              </a>
+                                              <CopyLinkButton
+                                                url={task.ticket_url}
+                                                label="Ticket link"
+                                              />
+                                            </span>
+                                          )}
+                                          {task.frontend_pr_url && (
+                                            <span className="inline-flex items-center gap-1">
+                                              <a
+                                                href={task.frontend_pr_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
+                                              >
+                                                <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                                <span>Frontend PR</span>
+                                              </a>
+                                              <CopyLinkButton
+                                                url={task.frontend_pr_url}
+                                                label="Frontend PR link"
+                                              />
+                                            </span>
+                                          )}
+                                          {task.backend_pr_url && (
+                                            <span className="inline-flex items-center gap-1">
+                                              <a
+                                                href={task.backend_pr_url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
+                                              >
+                                                <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                                <span>Backend PR</span>
+                                              </a>
+                                              <CopyLinkButton
+                                                url={task.backend_pr_url}
+                                                label="Backend PR link"
+                                              />
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
                                   </div>
                                 </div>
                               </div>
                             )}
                           </div>
 
-                          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-end sm:self-center">
-                            <div className="flex items-center gap-1.5">
+                          <div
+                            className={cn(
+                              'w-full shrink-0 flex-wrap items-center justify-between gap-2 pl-7 sm:flex sm:w-auto sm:justify-end sm:self-center sm:pl-0',
+                              isTaskExpanded ? 'flex' : 'hidden',
+                            )}
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {task.project_name && (
+                                <AppTooltip content={task.project_name}>
+                                  <span className="inline-flex max-w-[120px] shrink-0 items-center gap-1 rounded-md border bg-background/70 px-1.5 py-0.5 text-[11px] font-medium text-foreground sm:hidden">
+                                    <ProjectIcon
+                                      color={getOptionColor('project', task.project_name)}
+                                      className="h-3 w-3 shrink-0"
+                                    />
+                                    <span className="truncate">{task.project_name}</span>
+                                  </span>
+                                </AppTooltip>
+                              )}
                               {(task.labels ?? []).map((label) => (
                                 <Badge
                                   key={label}
@@ -1018,7 +1107,9 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                   {label}
                                 </Badge>
                               ))}
-                              <StatusPill label={task.status} color={statusColor} />
+                              <span className="hidden sm:inline-flex">
+                                <StatusPill label={task.status} color={statusColor} />
+                              </span>
                             </div>
                             <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
                             <div className="flex items-center gap-0.5">

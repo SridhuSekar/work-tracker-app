@@ -19,7 +19,7 @@ export function AppLayout() {
 
   return (
     <div
-      className="flex h-screen overflow-hidden bg-background text-foreground"
+      className="flex h-dvh overflow-hidden bg-background text-foreground"
       style={resolvedBackground ? { background: resolvedBackground } : undefined}
     >
       <Sidebar
@@ -30,8 +30,8 @@ export function AppLayout() {
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header onMenuClick={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
-          <div className="w-full">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-6 sm:py-4">
+          <div className="min-w-0 w-full">
             <Outlet />
           </div>
         </main>

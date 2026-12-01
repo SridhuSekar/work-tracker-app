@@ -96,8 +96,8 @@ export default function ReportsPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Reports</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Monthly attendance, task breakdown, and Excel/PDF exports for {monthLabel}.
           </p>
         </div>

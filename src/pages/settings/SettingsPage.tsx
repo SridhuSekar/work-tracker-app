@@ -102,8 +102,8 @@ function DropdownOptionSection({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">{title}</CardTitle>
-        <CardDescription className="text-[13px]">{description}</CardDescription>
+        <CardTitle className="text-sm sm:text-base">{title}</CardTitle>
+        <CardDescription className="text-xs sm:text-[13px]">{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (
@@ -158,15 +158,17 @@ function DropdownOptionSection({
                     </div>
                   ) : (
                     <>
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium text-white"
-                          style={{ backgroundColor: option.color }}
-                        >
-                          {option.label}
-                        </span>
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <AppTooltip content={option.label}>
+                          <span
+                            className="inline-block max-w-full truncate rounded-full px-2.5 py-0.5 text-[13px] font-medium text-white"
+                            style={{ backgroundColor: option.color }}
+                          >
+                            {option.label}
+                          </span>
+                        </AppTooltip>
                       </div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1">
                         <Button
                           type="button"
                           size="icon"
@@ -213,9 +215,14 @@ function DropdownOptionSection({
             placeholder="Add new option label..."
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
-            className="h-8 max-w-xs text-xs"
+            className="h-8 min-w-0 flex-1 text-xs sm:max-w-xs"
           />
-          <Button type="submit" size="sm" className="h-8 text-xs" disabled={adding || !newLabel.trim()}>
+          <Button
+            type="submit"
+            size="sm"
+            className="h-8 shrink-0 text-xs"
+            disabled={adding || !newLabel.trim()}
+          >
             <Plus className="h-3.5 w-3.5" />
             <span>Add</span>
           </Button>
@@ -362,8 +369,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Settings</h1>
+        <p className="text-xs text-muted-foreground sm:text-sm">
           Manage your Google account profile, preferences, and synced dropdown options.
         </p>
       </div>
@@ -371,27 +378,33 @@ export default function SettingsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Profile &amp; Google Account</CardTitle>
-            <CardDescription className="text-[13px]">Synced from your Google OAuth session.</CardDescription>
+            <CardTitle className="text-sm sm:text-base">Profile &amp; Google Account</CardTitle>
+            <CardDescription className="text-xs sm:text-[13px]">
+              Synced from your Google OAuth session.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-3">
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
                   alt={displayName}
-                  className="h-12 w-12 rounded-full border object-cover"
+                  className="h-10 w-10 rounded-full border object-cover sm:h-12 sm:w-12"
                   referrerPolicy="no-referrer"
                 />
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <User className="h-5 w-5" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary sm:h-12 sm:w-12">
+                  <User className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
               )}
               <div className="min-w-0">
-                <p className="truncate text-base font-medium">{displayName}</p>
-                <p className="truncate text-[13px] text-muted-foreground">{displayEmail}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">Provider: Google OAuth</p>
+                <p className="truncate text-sm font-medium sm:text-base">{displayName}</p>
+                <p className="truncate text-xs text-muted-foreground sm:text-[13px]">
+                  {displayEmail}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
+                  Provider: Google OAuth
+                </p>
               </div>
             </div>
 
@@ -401,12 +414,12 @@ export default function SettingsPage() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Application Preferences</CardTitle>
-            <CardDescription className="text-[13px]">
+            <CardTitle className="text-sm sm:text-base">Application Preferences</CardTitle>
+            <CardDescription className="text-xs sm:text-[13px]">
               Customize theme, landing page, date format, and task defaults.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-3">
+          <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Theme</label>
               <Select
@@ -553,8 +566,8 @@ export default function SettingsPage() {
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
             <div className="space-y-1">
-              <CardTitle className="text-base">Appearance &amp; Colors</CardTitle>
-              <CardDescription className="text-[13px]">
+              <CardTitle className="text-sm sm:text-base">Appearance &amp; Colors</CardTitle>
+              <CardDescription className="text-xs sm:text-[13px]">
                 Customize your global accent color, background gradient, and flow direction.
               </CardDescription>
             </div>

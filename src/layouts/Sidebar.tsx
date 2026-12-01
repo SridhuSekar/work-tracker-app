@@ -46,7 +46,7 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
             ? 'bg-card border-black/10 dark:border-white/12 lg:bg-transparent'
             : 'bg-card',
           open ? 'translate-x-0' : '-translate-x-full',
-          collapsed ? 'w-64 lg:w-16' : 'w-64',
+          collapsed ? 'w-56 lg:w-16' : 'w-56 lg:w-64',
         )}
       >
         <div

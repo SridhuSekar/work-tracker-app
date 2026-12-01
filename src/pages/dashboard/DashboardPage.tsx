@@ -140,8 +140,8 @@ export default function DashboardPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Dashboard</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Monthly overview of attendance and task progress for {monthLabel}.
           </p>
         </div>
@@ -162,22 +162,26 @@ export default function DashboardPage() {
 
       {/* Summary Cards */}
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+            <Skeleton key={i} className="h-20 w-full rounded-xl sm:h-24" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {statCards.map(({ label, value, icon: Icon }) => (
             <Card key={label}>
-              <CardContent className="flex items-center justify-between p-4">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground">{label}</p>
-                  <p className="mt-1 text-xl font-bold tracking-tight">{value}</p>
+              <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-4">
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">
+                    {label}
+                  </p>
+                  <p className="mt-0.5 text-base font-bold tracking-tight sm:mt-1 sm:text-xl">
+                    {value}
+                  </p>
                 </div>
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon className="h-4 w-4" />
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:h-9 sm:w-9">
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </div>
               </CardContent>
             </Card>

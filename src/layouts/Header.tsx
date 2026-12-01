@@ -5,13 +5,13 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Menu,
   Moon,
   Settings,
   Sun,
   User,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { AppLogo } from '@/components/common/AppLogo'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -70,22 +70,21 @@ export function Header({ onMenuClick }: HeaderProps) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b px-4 sm:px-6',
+        'sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:h-16 sm:px-6',
         resolvedBackground
           ? 'border-black/10 bg-transparent dark:border-white/12'
           : 'bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80',
       )}
     >
-      <div className="flex items-center gap-3">
-        <Button
-          variant="ghost"
-          size="icon"
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+        <button
+          type="button"
           onClick={onMenuClick}
-          className="lg:hidden"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0.5 hover:bg-accent lg:hidden"
           aria-label="Open navigation menu"
         >
-          <Menu className="h-5 w-5" />
-        </Button>
+          <AppLogo className="h-7 w-7" />
+        </button>
 
         <div className="flex items-center gap-1 rounded-lg border bg-background px-1.5 py-1">
           <Button
@@ -109,7 +108,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 min-w-[136px] gap-1.5 px-2 text-sm font-medium"
+                className="h-7 min-w-[116px] gap-1 px-1.5 text-xs font-medium sm:min-w-[136px] sm:gap-1.5 sm:px-2 sm:text-sm"
                 aria-label="Select month and year"
               >
                 <span>{activeMonthLabel}</span>
