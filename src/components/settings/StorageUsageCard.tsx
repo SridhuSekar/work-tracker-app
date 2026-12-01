@@ -49,12 +49,12 @@ function UsageMeter({
 
   return (
     <div className={cn('space-y-2', className)}>
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between text-[13px]">
         <span className="font-medium text-foreground">
           {title}:{' '}
           {isAvailable ? `${formatStorageBytes(usedBytes)} used${subtitle ?? ''}` : 'Unavailable'}
         </span>
-        <span className="text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {isAvailable
             ? `${pct.toFixed(1)}% of ${formatStorageBytes(quotaBytes)}`
             : unavailableText}
@@ -70,14 +70,14 @@ function UsageMeter({
 
       <div className="grid grid-cols-2 gap-2">
         <div className="rounded-lg border bg-muted/20 px-3 py-1.5">
-          <p className="text-[11px] text-muted-foreground">{usedLabel}</p>
-          <p className="text-xs font-semibold">
+          <p className="text-xs text-muted-foreground">{usedLabel}</p>
+          <p className="text-[13px] font-semibold">
             {isAvailable ? formatStorageBytes(usedBytes) : '—'}
           </p>
         </div>
         <div className="rounded-lg border bg-muted/20 px-3 py-1.5">
-          <p className="text-[11px] text-muted-foreground">{remainingLabel}</p>
-          <p className="text-xs font-semibold">
+          <p className="text-xs text-muted-foreground">{remainingLabel}</p>
+          <p className="text-[13px] font-semibold">
             {remainingBytes !== null ? formatStorageBytes(remainingBytes) : '—'}
           </p>
         </div>
@@ -152,11 +152,11 @@ export function StorageUsageCard({
   const header = (
     <div className="flex items-start justify-between gap-2">
       <div className="space-y-0.5">
-        <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <HardDrive className="h-3.5 w-3.5 text-primary" />
+        <p className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+          <HardDrive className="h-4 w-4 text-primary" />
           <span>Storage &amp; Database</span>
         </p>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Real-time usage vs. plan limits (1 GB storage, 500 MB database).
         </p>
       </div>

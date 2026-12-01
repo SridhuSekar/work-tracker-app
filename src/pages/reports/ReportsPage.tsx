@@ -96,7 +96,7 @@ export default function ReportsPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Reports</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
           <p className="text-sm text-muted-foreground">
             Monthly attendance, task breakdown, and Excel/PDF exports for {monthLabel}.
           </p>
@@ -144,8 +144,8 @@ export default function ReportsPage() {
             {/* Monthly Attendance Summary */}
             <Card>
               <CardHeader>
-                <CardTitle>Monthly Attendance Summary</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-base">Monthly Attendance Summary</CardTitle>
+                <CardDescription className="text-[13px]">
                   Working days: {summary.totalWorkingDays} | Worked: {summary.daysWorked} | Leaves:{' '}
                   {summary.leaveDays} | Holidays: {summary.holidays}
                 </CardDescription>
@@ -176,8 +176,8 @@ export default function ReportsPage() {
             {/* Task Status Summary */}
             <Card>
               <CardHeader>
-                <CardTitle>Task Status Breakdown</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-base">Task Status Breakdown</CardTitle>
+                <CardDescription className="text-[13px]">
                   Total: {summary.totalTasks} | Completed: {summary.completedTasks} | In Progress:{' '}
                   {summary.inProgressTasks} | On Hold: {summary.onHoldTasks} | Blocked:{' '}
                   {summary.blockedTasks}
@@ -208,8 +208,8 @@ export default function ReportsPage() {
           {/* Total Tasks by Ticket */}
           <Card>
             <CardHeader>
-              <CardTitle>Tasks by Ticket ID</CardTitle>
-              <CardDescription>Grouped summary of work logged per ticket</CardDescription>
+              <CardTitle className="text-base">Tasks by Ticket ID</CardTitle>
+              <CardDescription className="text-[13px]">Grouped summary of work logged per ticket</CardDescription>
             </CardHeader>
             <CardContent>
               {ticketBreakdown.length === 0 ? (
@@ -248,8 +248,8 @@ export default function ReportsPage() {
           {/* Daily Task Breakdown */}
           <Card>
             <CardHeader>
-              <CardTitle>Daily Task Breakdown</CardTitle>
-              <CardDescription>Complete log for {monthLabel}</CardDescription>
+              <CardTitle className="text-base">Daily Task Breakdown</CardTitle>
+              <CardDescription className="text-[13px]">Complete log for {monthLabel}</CardDescription>
             </CardHeader>
             <CardContent>
               {tasks.length === 0 ? (

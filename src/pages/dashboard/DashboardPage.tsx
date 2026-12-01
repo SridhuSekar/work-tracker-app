@@ -140,7 +140,7 @@ export default function DashboardPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
             Monthly overview of attendance and task progress for {monthLabel}.
           </p>
@@ -197,12 +197,12 @@ export default function DashboardPage() {
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
               <div className="space-y-1">
-                <CardTitle className="text-sm">
+                <CardTitle className="text-base">
                   {trendMode === 'weekly'
                     ? 'Weekly Task Completion Trends'
                     : 'Daily Task Completion Trends'}
                 </CardTitle>
-                <CardDescription className="text-xs">Total vs completed tasks across {monthLabel}</CardDescription>
+                <CardDescription className="text-[13px]">Total vs completed tasks across {monthLabel}</CardDescription>
               </div>
               {renderTrendToggle()}
             </CardHeader>
@@ -243,8 +243,8 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Monthly Attendance Distribution</CardTitle>
-              <CardDescription className="text-xs">Breakdown of recorded attendance statuses</CardDescription>
+              <CardTitle className="text-base">Monthly Attendance Distribution</CardTitle>
+              <CardDescription className="text-[13px]">Breakdown of recorded attendance statuses</CardDescription>
             </CardHeader>
             <CardContent className="h-72">
               {attendanceDist.length === 0 ? (
@@ -278,8 +278,8 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm">Task Status Distribution</CardTitle>
-              <CardDescription className="text-xs">Tasks grouped by current status</CardDescription>
+              <CardTitle className="text-base">Task Status Distribution</CardTitle>
+              <CardDescription className="text-[13px]">Tasks grouped by current status</CardDescription>
             </CardHeader>
             <CardContent className="h-72">
               {taskStatusDist.length === 0 ? (
@@ -307,12 +307,12 @@ export default function DashboardPage() {
           <Card>
             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
               <div className="space-y-1">
-                <CardTitle className="text-sm">
+                <CardTitle className="text-base">
                   {trendMode === 'weekly'
                     ? 'Weekly Productivity Overview'
                     : 'Daily Productivity Overview'}
                 </CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="text-[13px]">
                   {trendMode === 'weekly'
                     ? 'Completed vs remaining tasks per week'
                     : 'Completed vs remaining tasks per day'}

@@ -310,7 +310,7 @@ export default function GrowthSheetPage() {
     <div className="space-y-3.5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Growth Sheet</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Growth Sheet</h1>
           <p className="text-sm text-muted-foreground">
             {format(new Date(year, month, 1), 'MMMM yyyy')} — Daily attendance, action items, and
             ticket logs.

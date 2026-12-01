@@ -102,8 +102,8 @@ function DropdownOptionSection({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm">{title}</CardTitle>
-        <CardDescription className="text-xs">{description}</CardDescription>
+        <CardTitle className="text-base">{title}</CardTitle>
+        <CardDescription className="text-[13px]">{description}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (
@@ -160,7 +160,7 @@ function DropdownOptionSection({
                     <>
                       <div className="flex items-center gap-2.5">
                         <span
-                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium text-white"
+                          className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium text-white"
                           style={{ backgroundColor: option.color }}
                         >
                           {option.label}
@@ -362,7 +362,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
           Manage your Google account profile, preferences, and synced dropdown options.
         </p>
@@ -371,8 +371,8 @@ export default function SettingsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Profile &amp; Google Account</CardTitle>
-            <CardDescription className="text-xs">Synced from your Google OAuth session.</CardDescription>
+            <CardTitle className="text-base">Profile &amp; Google Account</CardTitle>
+            <CardDescription className="text-[13px]">Synced from your Google OAuth session.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3.5">
@@ -389,9 +389,9 @@ export default function SettingsPage() {
                 </div>
               )}
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{displayName}</p>
-                <p className="truncate text-xs text-muted-foreground">{displayEmail}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">Provider: Google OAuth</p>
+                <p className="truncate text-base font-medium">{displayName}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{displayEmail}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Provider: Google OAuth</p>
               </div>
             </div>
 
@@ -401,19 +401,19 @@ export default function SettingsPage() {
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Application Preferences</CardTitle>
-            <CardDescription className="text-xs">
+            <CardTitle className="text-base">Application Preferences</CardTitle>
+            <CardDescription className="text-[13px]">
               Customize theme, landing page, date format, and task defaults.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">Theme</label>
+              <label className="text-xs font-medium text-muted-foreground">Theme</label>
               <Select
                 value={themePreference}
                 onValueChange={(v) => setTheme(v as ThemePreference)}
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -424,9 +424,9 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">Landing Page</label>
+              <label className="text-xs font-medium text-muted-foreground">Landing Page</label>
               <Select value={landingPage} onValueChange={handleLandingPageChange}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -439,9 +439,9 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">Date Format</label>
+              <label className="text-xs font-medium text-muted-foreground">Date Format</label>
               <Select value={dateFormat} onValueChange={handleDateFormatChange}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -452,9 +452,9 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">Default Month</label>
+              <label className="text-xs font-medium text-muted-foreground">Default Month</label>
               <Select value={defaultMonthPref} onValueChange={handleDefaultMonthChange}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -464,14 +464,14 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Default Task Type
               </label>
               <Select
                 value={defaultTaskType === '' ? '__none__' : defaultTaskType}
                 onValueChange={handleDefaultTaskTypeChange}
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -492,14 +492,14 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Default Project
               </label>
               <Select
                 value={defaultProject === '' ? '__none__' : defaultProject}
                 onValueChange={handleDefaultProjectChange}
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-9 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -516,7 +516,7 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-muted-foreground">
+              <label className="text-xs font-medium text-muted-foreground">
                 Default Stack Labels
               </label>
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -528,7 +528,7 @@ export default function SettingsPage() {
                       type="button"
                       onClick={() => toggleDefaultLabel(label)}
                       className={cn(
-                        'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                        'inline-flex items-center rounded-full border px-3 py-1 text-[13px] font-medium transition-colors cursor-pointer',
                         selected
                           ? label === 'Frontend'
                             ? 'border-blue-500/40 bg-blue-500/15 text-blue-700 dark:text-blue-300'
@@ -553,8 +553,8 @@ export default function SettingsPage() {
         <Card>
           <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
             <div className="space-y-1">
-              <CardTitle className="text-sm">Appearance &amp; Colors</CardTitle>
-              <CardDescription className="text-xs">
+              <CardTitle className="text-base">Appearance &amp; Colors</CardTitle>
+              <CardDescription className="text-[13px]">
                 Customize your global accent color, background gradient, and flow direction.
               </CardDescription>
             </div>
@@ -563,7 +563,7 @@ export default function SettingsPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 shrink-0 gap-1.5 px-2.5 text-xs"
+                className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
                 onClick={handleResetAppearance}
                 disabled={isDefaultAppearance}
               >
@@ -574,7 +574,7 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">Accent Color</label>
+            <label className="text-[13px] font-medium text-muted-foreground">Accent Color</label>
               <div className="flex flex-wrap items-center gap-2">
                 {ACCENT_COLOR_PRESETS.map((preset) => {
                   const active = accentColor.toLowerCase() === preset.value.toLowerCase()
@@ -610,7 +610,7 @@ export default function SettingsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">
+              <label className="text-[13px] font-medium text-muted-foreground">
                 Background Color &amp; Gradient
               </label>
               <div className="flex flex-wrap items-center gap-2">
