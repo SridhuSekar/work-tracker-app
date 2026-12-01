@@ -126,7 +126,9 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
             collapsed && 'lg:hidden',
           )}
         >
-          <p className="text-xs text-muted-foreground">Track Your Work. Measure Your Progress.</p>
+          <p className="animate-text-shine text-xs font-medium">
+            Track Your Work. Measure Your Progress.
+          </p>
         </div>
       </aside>
     </>

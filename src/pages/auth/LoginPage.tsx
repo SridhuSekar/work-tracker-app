@@ -32,7 +32,7 @@ export default function LoginPage() {
             <span className="font-normal text-muted-foreground">—</span>{' '}
             <span className="text-primary">Growth Sheet</span>
           </CardTitle>
-          <CardDescription className="text-sm font-medium">
+          <CardDescription className="animate-text-shine shine-slow text-sm font-medium">
             Track Your Work. Measure Your Progress.
           </CardDescription>
         </CardHeader>

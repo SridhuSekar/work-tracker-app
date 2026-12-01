@@ -141,11 +141,29 @@
   }
 }
 
-@keyframes loader-slide {
+@keyframes text-shine {
   0% {
-    transform: translateX(-100%);
+    background-position: 100% 50%;
   }
   100% {
-    transform: translateX(250%);
+    background-position: 0% 50%;
   }
+}
+
+.animate-text-shine {
+  background-image: linear-gradient(
+    110deg,
+    var(--muted-foreground) 42%,
+    var(--primary) 50%,
+    var(--muted-foreground) 58%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shine 4s linear infinite;
+}
+
+.shine-slow {
+  animation-duration: 7s;
 }

@@ -596,11 +596,21 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
   onDuplicateTask,
   onDeleteTask,
 }: GrowthSheetDayListProps) {
+  const [expandedTasks, setExpandedTasks] = useState<Record<string, boolean>>({})
+
+  const toggleTaskExpand = (taskId: string) => {
+    setExpandedTasks((prev) => ({ ...prev, [taskId]: !prev[taskId] }))
+  }
+
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {visibleDays.map((day) => {
         const dateStr = format(day, 'yyyy-MM-dd')
         const dayTasks = filteredTasksByDate.get(dateStr) ?? []
+        const statusCounts = new Map<string, number>()
+        for (const t of dayTasks) {
+          statusCounts.set(t.status, (statusCounts.get(t.status) ?? 0) + 1)
+        }
         const attendance = attendanceByDate.get(dateStr)
         const weekend = isWeekend(day)
         const isWeekendDefault = weekend && !attendance
@@ -645,7 +655,10 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                 }
               }}
               aria-expanded={!isCollapsed}
-              className="flex cursor-pointer select-none flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-2.5 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
+              className={cn(
+                'flex cursor-pointer select-none flex-wrap items-center justify-between gap-2.5 px-3.5 py-2 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]',
+                isCollapsed || dayTasks.length === 0 ? 'rounded-xl' : 'rounded-t-xl',
+              )}
             >
               <div className="flex flex-wrap items-center gap-3">
                 <div className="inline-flex min-w-[118px] items-center gap-1.5">
@@ -748,7 +761,28 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">
+                {dayTasks.length > 0 && (
+                  <div className="hidden items-center gap-1.5 md:flex">
+                    {Array.from(statusCounts.entries()).map(([statusLabel, count]) => {
+                      const color = getOptionColor('task_status', statusLabel)
+                      return (
+                        <span
+                          key={statusLabel}
+                          className="inline-flex items-center gap-1.5 rounded-full border bg-background/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                        >
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: color }}
+                          />
+                          <span>
+                            {count} {statusLabel}
+                          </span>
+                        </span>
+                      )
+                    })}
+                  </div>
+                )}
+                <span className="rounded-full bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                   {dayTasks.length} {dayTasks.length === 1 ? 'task' : 'tasks'}
                 </span>
                 <Button
@@ -778,13 +812,48 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                   <div className="divide-y border-t">
                     {dayTasks.map((task) => {
                       const statusColor = getOptionColor('task_status', task.status)
+                      const hasDetails = Boolean(
+                        task.comments ||
+                          task.ticket_url ||
+                          task.frontend_pr_url ||
+                          task.backend_pr_url,
+                      )
+                      const isTaskExpanded = Boolean(expandedTasks[task.id])
+
                       return (
                         <div
                           key={task.id}
-                          className="flex flex-col gap-2 px-4 py-3 hover:bg-muted/30 sm:flex-row sm:items-start sm:justify-between"
+                          className={cn(
+                            'flex flex-col gap-2 px-3.5 py-2 hover:bg-muted/30 sm:flex-row sm:justify-between',
+                            isTaskExpanded ? 'sm:items-start' : 'sm:items-center',
+                          )}
                         >
-                          <div className="min-w-0 flex-1 space-y-1">
+                          <div className="min-w-0 flex-1">
                             <div className="flex min-w-0 items-center gap-2">
+                              {hasDetails ? (
+                                <AppTooltip
+                                  content={isTaskExpanded ? 'Collapse details' : 'Expand details'}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleTaskExpand(task.id)}
+                                    aria-expanded={isTaskExpanded}
+                                    aria-label={
+                                      isTaskExpanded ? 'Collapse task details' : 'Expand task details'
+                                    }
+                                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                                  >
+                                    <ChevronDown
+                                      className={cn(
+                                        'h-3.5 w-3.5 transition-transform duration-200',
+                                        !isTaskExpanded && '-rotate-90',
+                                      )}
+                                    />
+                                  </button>
+                                </AppTooltip>
+                              ) : (
+                                <span className="w-5 shrink-0" aria-hidden="true" />
+                              )}
                               {task.task_type && (
                                 <span className="shrink-0">
                                   <StatusPill
@@ -800,11 +869,98 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                 <button
                                   type="button"
                                   onClick={() => onViewTask(task)}
-                                  className="min-w-0 truncate text-left text-[15px] font-medium hover:text-primary hover:underline"
+                                  className="min-w-0 flex-1 truncate text-left text-[14px] font-medium hover:text-primary hover:underline"
                                 >
                                   <HighlightText text={task.title} query={searchQuery} />
                                 </button>
                               </AppTooltip>
+                            </div>
+
+                            {hasDetails && (
+                              <div
+                                className={cn(
+                                  'grid transition-[grid-template-rows,opacity] duration-200 ease-in-out',
+                                  isTaskExpanded
+                                    ? 'grid-rows-[1fr] opacity-100'
+                                    : 'grid-rows-[0fr] opacity-0',
+                                )}
+                              >
+                                <div className="overflow-hidden">
+                                  <div className="space-y-1.5 pt-1.5 pl-7">
+                                    {task.comments && (
+                                      <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+                                        <HighlightText
+                                          text={plainCommentsByTaskId.get(task.id) ?? ''}
+                                          query={searchQuery}
+                                        />
+                                      </p>
+                                    )}
+
+                                    {(task.ticket_url ||
+                                      task.frontend_pr_url ||
+                                      task.backend_pr_url) && (
+                                      <div className="flex flex-wrap items-center gap-3">
+                                        {task.ticket_url && (
+                                          <span className="inline-flex items-center gap-1">
+                                            <a
+                                              href={task.ticket_url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
+                                            >
+                                              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                                              <span>Ticket Link</span>
+                                            </a>
+                                            <CopyLinkButton
+                                              url={task.ticket_url}
+                                              label="Ticket link"
+                                            />
+                                          </span>
+                                        )}
+                                        {task.frontend_pr_url && (
+                                          <span className="inline-flex items-center gap-1">
+                                            <a
+                                              href={task.frontend_pr_url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
+                                            >
+                                              <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                              <span>Frontend PR</span>
+                                            </a>
+                                            <CopyLinkButton
+                                              url={task.frontend_pr_url}
+                                              label="Frontend PR link"
+                                            />
+                                          </span>
+                                        )}
+                                        {task.backend_pr_url && (
+                                          <span className="inline-flex items-center gap-1">
+                                            <a
+                                              href={task.backend_pr_url}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
+                                            >
+                                              <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                              <span>Backend PR</span>
+                                            </a>
+                                            <CopyLinkButton
+                                              url={task.backend_pr_url}
+                                              label="Backend PR link"
+                                            />
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 self-end sm:self-center">
+                            <div className="flex items-center gap-1.5">
                               {(task.labels ?? []).map((label) => (
                                 <Badge
                                   key={label}
@@ -819,123 +975,59 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                   {label}
                                 </Badge>
                               ))}
-                              <span className="shrink-0">
-                                <StatusPill label={task.status} color={statusColor} />
-                              </span>
+                              <StatusPill label={task.status} color={statusColor} />
                             </div>
-
-                            {task.comments && (
-                              <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
-                                <HighlightText
-                                  text={plainCommentsByTaskId.get(task.id) ?? ''}
-                                  query={searchQuery}
-                                />
-                              </p>
-                            )}
-
-                            {(task.ticket_url || task.frontend_pr_url || task.backend_pr_url) && (
-                              <div className="flex flex-wrap items-center gap-3">
-                                {task.ticket_url && (
-                                  <span className="inline-flex items-center gap-1">
-                                    <a
-                                      href={task.ticket_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
-                                    >
-                                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                                      <span>Ticket Link</span>
-                                    </a>
-                                    <CopyLinkButton url={task.ticket_url} label="Ticket link" />
-                                  </span>
-                                )}
-                                {task.frontend_pr_url && (
-                                  <span className="inline-flex items-center gap-1">
-                                    <a
-                                      href={task.frontend_pr_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
-                                    >
-                                      <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                      <span>Frontend PR</span>
-                                    </a>
-                                    <CopyLinkButton
-                                      url={task.frontend_pr_url}
-                                      label="Frontend PR link"
-                                    />
-                                  </span>
-                                )}
-                                {task.backend_pr_url && (
-                                  <span className="inline-flex items-center gap-1">
-                                    <a
-                                      href={task.backend_pr_url}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
-                                    >
-                                      <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                      <span>Backend PR</span>
-                                    </a>
-                                    <CopyLinkButton
-                                      url={task.backend_pr_url}
-                                      label="Backend PR link"
-                                    />
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-1 self-end sm:self-center">
-                            <AppTooltip content="View details">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => onViewTask(task)}
-                                aria-label="View task details"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                              </Button>
-                            </AppTooltip>
-                            <AppTooltip content="Edit task">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => onEditTask(task)}
-                                aria-label="Edit task"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                            </AppTooltip>
-                            <AppTooltip content="Duplicate task">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => onDuplicateTask(task)}
-                                aria-label="Duplicate task"
-                              >
-                                <Copy className="h-3.5 w-3.5" />
-                              </Button>
-                            </AppTooltip>
-                            <AppTooltip content="Delete task">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-destructive hover:text-destructive"
-                                onClick={() => onDeleteTask(task)}
-                                aria-label="Delete task"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </AppTooltip>
+                            <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
+                            <div className="flex items-center gap-0.5">
+                              <AppTooltip content="View details">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={() => onViewTask(task)}
+                                  aria-label="View task details"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                </Button>
+                              </AppTooltip>
+                              <AppTooltip content="Edit task">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={() => onEditTask(task)}
+                                  aria-label="Edit task"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </Button>
+                              </AppTooltip>
+                              <AppTooltip content="Duplicate task">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={() => onDuplicateTask(task)}
+                                  aria-label="Duplicate task"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                </Button>
+                              </AppTooltip>
+                              <AppTooltip content="Delete task">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 text-destructive hover:text-destructive"
+                                  onClick={() => onDeleteTask(task)}
+                                  aria-label="Delete task"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </AppTooltip>
+                            </div>
                           </div>
                         </div>
                       )

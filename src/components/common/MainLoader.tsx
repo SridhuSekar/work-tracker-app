@@ -16,6 +16,7 @@ export function MainLoader({
     <div
       role="status"
       aria-live="polite"
+      aria-label={label}
       className={cn(
         'flex flex-col items-center justify-center gap-5 p-6 text-foreground',
         fullScreen ? 'min-h-screen bg-background/90 backdrop-blur-sm' : 'min-h-[60vh]',
@@ -41,23 +42,15 @@ export function MainLoader({
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-3 text-center">
-        <div className="space-y-1">
-          <p className="text-xl font-bold tracking-tight sm:text-2xl">
-            <span className="text-slate-600 dark:text-slate-300">Work Tracker</span>{' '}
-            <span className="font-normal text-muted-foreground">—</span>{' '}
-            <span className="text-primary">Growth Sheet</span>
-          </p>
-          <p className="text-sm font-medium text-muted-foreground">
-            Track Your Work. Measure Your Progress.
-          </p>
-        </div>
-
-        <div className="h-1 w-48 overflow-hidden rounded-full bg-primary/15">
-          <div className="h-full w-2/5 animate-[loader-slide_1.2s_ease-in-out_infinite] rounded-full bg-primary" />
-        </div>
-
-        {label && <p className="text-xs text-muted-foreground/80">{label}</p>}
+      <div className="space-y-1 text-center">
+        <p className="text-xl font-bold tracking-tight sm:text-2xl">
+          <span className="text-slate-600 dark:text-slate-300">Work Tracker</span>{' '}
+          <span className="font-normal text-muted-foreground">—</span>{' '}
+          <span className="text-primary">Growth Sheet</span>
+        </p>
+        <p className="animate-text-shine text-sm font-medium">
+          Track Your Work. Measure Your Progress.
+        </p>
       </div>
     </div>
   )

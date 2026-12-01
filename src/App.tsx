@@ -14,7 +14,7 @@ function App() {
         <AuthProvider>
           <ThemeProvider>
             <MonthProvider>
-              <TooltipProvider delayDuration={250}>
+              <TooltipProvider delayDuration={1000} skipDelayDuration={150}>
                 <BrowserRouter>
                   <AppRoutes />
                 </BrowserRouter>

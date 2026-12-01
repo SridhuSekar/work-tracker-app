@@ -33,6 +33,7 @@ interface AppTooltipProps {
   content?: React.ReactNode
   side?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>['side']
   align?: React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>['align']
+  delayDuration?: number
   contentClassName?: string
   children: React.ReactElement
 }
@@ -41,6 +42,7 @@ function AppTooltip({
   content,
   side = 'top',
   align = 'center',
+  delayDuration,
   contentClassName,
   children,
 }: AppTooltipProps) {
@@ -49,7 +51,7 @@ function AppTooltip({
   }
 
   return (
-    <Tooltip>
+    <Tooltip delayDuration={delayDuration}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side={side} align={align} className={contentClassName}>
         {content}
