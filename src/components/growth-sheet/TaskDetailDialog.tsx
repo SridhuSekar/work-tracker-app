@@ -1,6 +1,7 @@
 import { format } from 'date-fns'
 import { Copy, ExternalLink, GitPullRequest, Pencil, Trash2 } from 'lucide-react'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
+import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { FormattedText } from '@/components/growth-sheet/FormattedText'
 import { StatusPill } from '@/components/growth-sheet/StatusPill'
 import { TaskAttachmentsSection } from '@/components/growth-sheet/TaskAttachmentsSection'
@@ -23,6 +24,7 @@ interface TaskDetailDialogProps {
   task: TaskRecord | null
   statusColor: string
   taskTypeColor?: string
+  projectColor?: string
   onEdit: (task: TaskRecord) => void
   onDuplicate: (task: TaskRecord) => void
   onDelete: (task: TaskRecord) => void
@@ -34,6 +36,7 @@ export function TaskDetailDialog({
   task,
   statusColor,
   taskTypeColor = '#64748b',
+  projectColor = '#64748b',
   onEdit,
   onDuplicate,
   onDelete,
@@ -48,6 +51,12 @@ export function TaskDetailDialog({
             {task.ticket_id && (
               <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs font-medium">
                 {task.ticket_id}
+              </span>
+            )}
+            {task.project_name && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground">
+                <ProjectIcon color={projectColor} className="h-3.5 w-3.5" />
+                <span>{task.project_name}</span>
               </span>
             )}
             {(task.labels ?? []).map((label) => (

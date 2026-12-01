@@ -72,7 +72,8 @@ export function exportReportToExcel(payload: ExportPayload) {
     return {
       Date: task.task_date,
       Attendance: attendanceLabel,
-    'Ticket ID': task.ticket_id ?? '-',
+      Project: task.project_name ?? '-',
+      'Ticket ID': task.ticket_id ?? '-',
     Type: task.task_type ?? '-',
     Labels: (task.labels ?? []).join(', ') || '-',
     'Action Item': task.title,

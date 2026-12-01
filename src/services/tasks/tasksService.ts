@@ -5,6 +5,7 @@ import { compactRichText } from '@/utils/richText'
 export const TASK_LABEL_OPTIONS = ['Frontend', 'Backend'] as const
 export const DEFAULT_LABELS_STORAGE_KEY = 'growth-sheet-default-labels'
 export const DEFAULT_TASK_TYPE_STORAGE_KEY = 'growth-sheet-default-task-type'
+export const DEFAULT_PROJECT_STORAGE_KEY = 'growth-sheet-default-project'
 
 export function getDefaultTaskType(): string | null {
   return localStorage.getItem(DEFAULT_TASK_TYPE_STORAGE_KEY)
@@ -12,6 +13,14 @@ export function getDefaultTaskType(): string | null {
 
 export function setDefaultTaskType(taskType: string): void {
   localStorage.setItem(DEFAULT_TASK_TYPE_STORAGE_KEY, taskType)
+}
+
+export function getDefaultProject(): string | null {
+  return localStorage.getItem(DEFAULT_PROJECT_STORAGE_KEY)
+}
+
+export function setDefaultProject(project: string): void {
+  localStorage.setItem(DEFAULT_PROJECT_STORAGE_KEY, project)
 }
 
 export function getDefaultTaskLabels(): string[] {
@@ -37,6 +46,7 @@ export interface TaskInput {
   description?: string | null
   ticket_url?: string | null
   task_type?: string | null
+  project_name?: string | null
   labels?: string[]
   frontend_pr_url?: string | null
   backend_pr_url?: string | null
@@ -73,6 +83,7 @@ export async function createTask(userId: string, input: TaskInput): Promise<Task
       description: compactRichText(input.description),
       ticket_url: input.ticket_url?.trim() || null,
       task_type: input.task_type?.trim() || null,
+      project_name: input.project_name?.trim() || null,
       labels: input.labels ?? [],
       frontend_pr_url: input.frontend_pr_url?.trim() || null,
       backend_pr_url: input.backend_pr_url?.trim() || null,
@@ -98,6 +109,7 @@ export async function updateTask(
   if (input.description !== undefined) updates.description = compactRichText(input.description)
   if (input.ticket_url !== undefined) updates.ticket_url = input.ticket_url?.trim() || null
   if (input.task_type !== undefined) updates.task_type = input.task_type?.trim() || null
+  if (input.project_name !== undefined) updates.project_name = input.project_name?.trim() || null
   if (input.labels !== undefined) updates.labels = input.labels
   if (input.frontend_pr_url !== undefined)
     updates.frontend_pr_url = input.frontend_pr_url?.trim() || null

@@ -26,6 +26,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
 import { HighlightText } from '@/components/common/HighlightText'
+import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
 import { StatusPill } from '@/components/growth-sheet/StatusPill'
 import { TaskDetailDialog } from '@/components/growth-sheet/TaskDetailDialog'
@@ -55,6 +56,7 @@ const CLEAR_ATTENDANCE_VALUE = '__clear__'
 const ALL_STATUS_VALUE = '__all__'
 const ALL_LABELS_VALUE = '__all__'
 const ALL_TYPES_VALUE = '__all__'
+const ALL_PROJECTS_VALUE = '__all__'
 const ALL_ATTENDANCE_VALUE = '__all__'
 const UNSET_ATTENDANCE_VALUE = '__unset__'
 
@@ -66,6 +68,7 @@ export default function GrowthSheetPage() {
     attendanceOptions,
     taskStatusOptions,
     taskTypeOptions,
+    projectOptions,
     getOptionColor,
     loading: optionsLoading,
   } = useDropdownOptions()
@@ -87,6 +90,7 @@ export default function GrowthSheetPage() {
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const [statusFilter, setStatusFilter] = useState(ALL_STATUS_VALUE)
   const [typeFilter, setTypeFilter] = useState(ALL_TYPES_VALUE)
+  const [projectFilter, setProjectFilter] = useState(ALL_PROJECTS_VALUE)
   const [labelFilter, setLabelFilter] = useState(ALL_LABELS_VALUE)
   const [attendanceFilter, setAttendanceFilter] = useState(ALL_ATTENDANCE_VALUE)
   const [startDateFilter, setStartDateFilter] = useState('')
@@ -143,6 +147,7 @@ export default function GrowthSheetPage() {
     deferredSearchQuery.trim() ||
     statusFilter !== ALL_STATUS_VALUE ||
     typeFilter !== ALL_TYPES_VALUE ||
+    projectFilter !== ALL_PROJECTS_VALUE ||
     labelFilter !== ALL_LABELS_VALUE,
   )
 
@@ -162,12 +167,14 @@ export default function GrowthSheetPage() {
       if (endDateFilter && task.task_date > endDateFilter) continue
       if (statusFilter !== ALL_STATUS_VALUE && task.status !== statusFilter) continue
       if (typeFilter !== ALL_TYPES_VALUE && task.task_type !== typeFilter) continue
+      if (projectFilter !== ALL_PROJECTS_VALUE && task.project_name !== projectFilter) continue
       if (labelFilter !== ALL_LABELS_VALUE && !(task.labels ?? []).includes(labelFilter)) continue
       if (q) {
         const haystack = [
           task.title,
           task.ticket_id ?? '',
           task.task_type ?? '',
+          task.project_name ?? '',
           task.description ?? '',
           plainCommentsByTaskId.get(task.id) ?? '',
           ...(task.labels ?? []),
@@ -188,6 +195,7 @@ export default function GrowthSheetPage() {
     deferredSearchQuery,
     statusFilter,
     typeFilter,
+    projectFilter,
     labelFilter,
     startDateFilter,
     endDateFilter,
@@ -225,6 +233,7 @@ export default function GrowthSheetPage() {
     setSearchQuery('')
     setStatusFilter(ALL_STATUS_VALUE)
     setTypeFilter(ALL_TYPES_VALUE)
+    setProjectFilter(ALL_PROJECTS_VALUE)
     setLabelFilter(ALL_LABELS_VALUE)
     setAttendanceFilter(ALL_ATTENDANCE_VALUE)
     setStartDateFilter('')
@@ -354,6 +363,23 @@ export default function GrowthSheetPage() {
               className="h-8 pl-8 text-xs"
             />
           </div>
+
+          <Select value={projectFilter} onValueChange={setProjectFilter}>
+            <SelectTrigger className="h-8 w-full text-xs sm:w-[130px]">
+              <SelectValue placeholder="Project" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_PROJECTS_VALUE}>All Projects</SelectItem>
+              {projectOptions.map((opt) => (
+                <SelectItem key={opt.id} value={opt.label}>
+                  <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+                    <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{opt.label}</span>
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <Select value={typeFilter} onValueChange={setTypeFilter}>
             <SelectTrigger className="h-8 w-full text-xs sm:w-[120px]">
@@ -521,6 +547,7 @@ export default function GrowthSheetPage() {
         task={editingTask}
         statusOptions={taskStatusOptions}
         taskTypeOptions={taskTypeOptions}
+        projectOptions={projectOptions}
         onSubmit={handleFormSubmit}
       />
 
@@ -536,6 +563,11 @@ export default function GrowthSheetPage() {
         taskTypeColor={
           viewingTask?.task_type
             ? getOptionColor('task_type', viewingTask.task_type)
+            : '#64748b'
+        }
+        projectColor={
+          viewingTask?.project_name
+            ? getOptionColor('project', viewingTask.project_name)
             : '#64748b'
         }
         onEdit={openEditTask}
@@ -853,6 +885,17 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                 </AppTooltip>
                               ) : (
                                 <span className="w-5 shrink-0" aria-hidden="true" />
+                              )}
+                              {task.project_name && (
+                                <AppTooltip content={task.project_name}>
+                                  <span className="inline-flex max-w-[140px] shrink-0 items-center gap-1.5 rounded-md border bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground">
+                                    <ProjectIcon
+                                      color={getOptionColor('project', task.project_name)}
+                                      className="h-3.5 w-3.5 shrink-0"
+                                    />
+                                    <span className="truncate">{task.project_name}</span>
+                                  </span>
+                                </AppTooltip>
                               )}
                               {task.task_type && (
                                 <span className="shrink-0">

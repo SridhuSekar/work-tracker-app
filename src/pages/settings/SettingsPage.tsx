@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Check, Pencil, Plus, RotateCcw, Trash2, User, X } from 'lucide-react'
+import { ProjectIcon } from '@/components/common/ProjectIcon'
+import { StorageUsageCard } from '@/components/settings/StorageUsageCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -13,7 +15,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { useAuth } from '@/contexts/AuthContext'
-import { useTheme } from '@/contexts/ThemeContext'
+import { useTheme, type ThemePreference } from '@/contexts/ThemeContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
   ACCENT_COLOR_PRESETS,
@@ -21,12 +23,13 @@ import {
   DEFAULT_ACCENT_COLOR,
   GRADIENT_DIRECTIONS,
   type GradientDirection,
-  type ThemeMode,
 } from '@/utils/themePresets'
 import { useDropdownOptions } from '@/hooks/useDropdownOptions'
 import {
+  getDefaultProject,
   getDefaultTaskLabels,
   getDefaultTaskType,
+  setDefaultProject,
   setDefaultTaskLabels,
   setDefaultTaskType,
   TASK_LABEL_OPTIONS,
@@ -227,6 +230,7 @@ export default function SettingsPage() {
   const { showToast } = useToast()
   const {
     theme,
+    themePreference,
     accentColor,
     backgroundStyle,
     gradientDirection,
@@ -255,6 +259,7 @@ export default function SettingsPage() {
     attendanceOptions,
     taskStatusOptions,
     taskTypeOptions,
+    projectOptions,
     loading,
     addOption,
     editOption,
@@ -273,6 +278,9 @@ export default function SettingsPage() {
   const [localDefaultTaskType, setLocalDefaultTaskType] = useState<string>(
     () => getDefaultTaskType() ?? '__auto__',
   )
+  const [localDefaultProject, setLocalDefaultProject] = useState<string>(
+    () => getDefaultProject() ?? '__none__',
+  )
   const [localLandingPage, setLocalLandingPage] = useState<LandingPageRoute>(() =>
     getLandingPage(),
   )
@@ -284,6 +292,10 @@ export default function SettingsPage() {
     profile?.preferences?.default_task_type !== undefined
       ? profile.preferences.default_task_type
       : localDefaultTaskType
+  const defaultProject =
+    profile?.preferences?.default_project !== undefined
+      ? profile.preferences.default_project
+      : localDefaultProject
   const landingPage =
     (profile?.preferences?.landing_page as LandingPageRoute | undefined) ?? localLandingPage
 
@@ -313,6 +325,14 @@ export default function SettingsPage() {
     setLocalLandingPage(route)
     setLandingPage(route)
     syncPref({ landing_page: route })
+  }
+
+  const handleDefaultProjectChange = (value: string) => {
+    const resolved = value === '__none__' ? '' : value
+    setLocalDefaultProject(resolved)
+    setDefaultProject(resolved)
+    syncPref({ default_project: resolved })
+    showToast({ title: 'Default project updated', variant: 'success' })
   }
 
   const handleDefaultTaskTypeChange = (value: string) => {
@@ -354,24 +374,28 @@ export default function SettingsPage() {
             <CardTitle className="text-sm">Profile &amp; Google Account</CardTitle>
             <CardDescription className="text-xs">Synced from your Google OAuth session.</CardDescription>
           </CardHeader>
-          <CardContent className="flex items-center gap-3.5">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt={displayName}
-                className="h-12 w-12 rounded-full border object-cover"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
-                <User className="h-5 w-5" />
+          <CardContent className="space-y-4">
+            <div className="flex items-center gap-3.5">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  className="h-12 w-12 rounded-full border object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-primary">
+                  <User className="h-5 w-5" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{displayName}</p>
+                <p className="truncate text-xs text-muted-foreground">{displayEmail}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">Provider: Google OAuth</p>
               </div>
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{displayName}</p>
-              <p className="truncate text-xs text-muted-foreground">{displayEmail}</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">Provider: Google OAuth</p>
             </div>
+
+            <StorageUsageCard userId={user?.id} embedded />
           </CardContent>
         </Card>
 
@@ -385,11 +409,15 @@ export default function SettingsPage() {
           <CardContent className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
               <label className="text-[11px] font-medium text-muted-foreground">Theme</label>
-              <Select value={theme} onValueChange={(v) => setTheme(v as ThemeMode)}>
+              <Select
+                value={themePreference}
+                onValueChange={(v) => setTheme(v as ThemePreference)}
+              >
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="system">System (Device)</SelectItem>
                   <SelectItem value="light">Light</SelectItem>
                   <SelectItem value="dark">Dark</SelectItem>
                 </SelectContent>
@@ -457,6 +485,30 @@ export default function SettingsPage() {
                           style={{ backgroundColor: opt.color }}
                         />
                         {opt.label}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-muted-foreground">
+                Default Project
+              </label>
+              <Select
+                value={defaultProject === '' ? '__none__' : defaultProject}
+                onValueChange={handleDefaultProjectChange}
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">None</SelectItem>
+                  {projectOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.label}>
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+                        <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{opt.label}</span>
                       </span>
                     </SelectItem>
                   ))}
@@ -680,6 +732,17 @@ export default function SettingsPage() {
           description="Add, rename, recolor, or remove task statuses."
           category="task_status"
           options={taskStatusOptions}
+          loading={loading}
+          onAdd={addOption}
+          onEdit={editOption}
+          onDelete={removeOption}
+        />
+
+        <DropdownOptionSection
+          title="Project Name Dropdown Options"
+          description="Add, rename, recolor, or remove projects for your tasks."
+          category="project"
+          options={projectOptions}
           loading={loading}
           onAdd={addOption}
           onEdit={editOption}

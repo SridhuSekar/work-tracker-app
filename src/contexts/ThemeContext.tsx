@@ -14,13 +14,16 @@ const ACCENT_STORAGE_KEY = 'growth-sheet-accent-color'
 const BG_STORAGE_KEY = 'growth-sheet-background-style'
 const GRADIENT_DIR_STORAGE_KEY = 'growth-sheet-gradient-direction'
 
+export type ThemePreference = ThemeMode | 'system'
+
 interface ThemeContextValue {
   theme: ThemeMode
+  themePreference: ThemePreference
   accentColor: string
   backgroundStyle: string
   gradientDirection: GradientDirection
   resolvedBackground: string
-  setTheme: (mode: ThemeMode) => void
+  setTheme: (mode: ThemePreference) => void
   toggleTheme: () => void
   setAccentColor: (hex: string) => void
   setBackgroundStyle: (style: string) => void
@@ -29,10 +32,14 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
-function getInitialTheme(): ThemeMode {
-  const stored = localStorage.getItem(THEME_STORAGE_KEY)
-  if (stored === 'light' || stored === 'dark') return stored
+function getSystemTheme(): ThemeMode {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function getInitialThemePreference(): ThemePreference {
+  const stored = localStorage.getItem(THEME_STORAGE_KEY)
+  if (stored === 'light' || stored === 'dark' || stored === 'system') return stored
+  return 'system'
 }
 
 function getInitialAccent(): string {
@@ -72,15 +79,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const { profile, updatePreferences } = useAuth()
   const { showToast } = useToast()
 
-  const [localTheme, setLocalTheme] = useState<ThemeMode>(getInitialTheme)
+  const [localThemePref, setLocalThemePref] = useState<ThemePreference>(getInitialThemePreference)
+  const [systemTheme, setSystemTheme] = useState<ThemeMode>(getSystemTheme)
   const [localAccent, setLocalAccent] = useState<string>(getInitialAccent)
   const [localBg, setLocalBg] = useState<string>(getInitialBackground)
   const [localDir, setLocalDir] = useState<GradientDirection>(getInitialGradientDirection)
 
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (e: MediaQueryListEvent) => {
+      setSystemTheme(e.matches ? 'dark' : 'light')
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
   const dbAccent = profile?.preferences?.accent_color
   const accentColor =
     dbAccent && /^#[0-9A-Fa-f]{6}$/.test(dbAccent) ? dbAccent : localAccent
-  const theme = profile?.preferences?.theme ?? localTheme
+  const dbTheme = profile?.preferences?.theme
+  const themePreference: ThemePreference =
+    dbTheme === 'light' || dbTheme === 'dark' || dbTheme === 'system' ? dbTheme : localThemePref
+  const theme: ThemeMode = themePreference === 'system' ? systemTheme : themePreference
   const backgroundStyle = profile?.preferences?.background_style ?? localBg
   const dbDir = profile?.preferences?.gradient_direction
   const gradientDirection: GradientDirection = GRADIENT_DIRECTIONS.some((d) => d.value === dbDir)
@@ -91,8 +111,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem(THEME_STORAGE_KEY, theme)
-  }, [theme])
+    localStorage.setItem(THEME_STORAGE_KEY, themePreference)
+  }, [theme, themePreference])
 
   useEffect(() => {
     const root = document.documentElement
@@ -119,7 +139,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const persistPreference = (partial: {
     accent_color?: string
-    theme?: ThemeMode
+    theme?: ThemePreference
     background_style?: string
     gradient_direction?: GradientDirection
   }) => {
@@ -130,8 +150,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  const setTheme = (mode: ThemeMode) => {
-    setLocalTheme(mode)
+  const setTheme = (mode: ThemePreference) => {
+    setLocalThemePref(mode)
     persistPreference({ theme: mode })
   }
 
@@ -160,6 +180,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     <ThemeContext.Provider
       value={{
         theme,
+        themePreference,
         accentColor,
         backgroundStyle,
         gradientDirection,

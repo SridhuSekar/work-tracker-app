@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ImagePlus, Loader2, X } from 'lucide-react'
+import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { RichTextEditor } from '@/components/growth-sheet/RichTextEditor'
 import { TaskAttachmentsSection } from '@/components/growth-sheet/TaskAttachmentsSection'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ import {
 import { useToast } from '@/contexts/ToastContext'
 import { validateImageFile } from '@/services/attachments/attachmentsService'
 import {
+  getDefaultProject,
   getDefaultTaskLabels,
   getDefaultTaskType,
   TASK_LABEL_OPTIONS,
@@ -52,6 +54,7 @@ interface TaskFormDialogProps {
   task?: TaskRecord | null
   statusOptions: DropdownOption[]
   taskTypeOptions: DropdownOption[]
+  projectOptions: DropdownOption[]
   onSubmit: (input: TaskInput, files: File[]) => Promise<void>
 }
 
@@ -62,6 +65,7 @@ export function TaskFormDialog({
   task,
   statusOptions,
   taskTypeOptions,
+  projectOptions,
   onSubmit,
 }: TaskFormDialogProps) {
   return (
@@ -73,6 +77,7 @@ export function TaskFormDialog({
           task={task}
           statusOptions={statusOptions}
           taskTypeOptions={taskTypeOptions}
+          projectOptions={projectOptions}
           onOpenChange={onOpenChange}
           onSubmit={onSubmit}
         />
@@ -87,6 +92,7 @@ function TaskFormContent({
   task,
   statusOptions,
   taskTypeOptions,
+  projectOptions,
   onSubmit,
 }: Omit<TaskFormDialogProps, 'open'>) {
   const { showToast } = useToast()
@@ -108,6 +114,9 @@ function TaskFormContent({
   const [title, setTitle] = useState(task?.title ?? '')
   const [status, setStatus] = useState(task ? task.status : defaultStatus)
   const [taskType, setTaskType] = useState(task ? (task.task_type ?? '') : defaultTaskType)
+  const [projectName, setProjectName] = useState(
+    task ? (task.project_name ?? '') : (getDefaultProject() ?? ''),
+  )
   const [ticketUrl, setTicketUrl] = useState(task?.ticket_url ?? '')
   const [labels, setLabels] = useState<string[]>(() =>
     task ? (task.labels ?? []) : getDefaultTaskLabels(),
@@ -210,6 +219,7 @@ function TaskFormContent({
           title: title.trim(),
           status,
           task_type: taskType.trim() || null,
+          project_name: projectName.trim() || null,
           ticket_url: ticketUrl.trim() || null,
           labels,
           frontend_pr_url: frontendPrUrl.trim() || null,
@@ -244,7 +254,7 @@ function TaskFormContent({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">Date *</label>
               <Input
@@ -265,6 +275,34 @@ function TaskFormContent({
                   setTicketId(e.target.value)
                 }}
               />
+            </div>
+
+            <div className="min-w-0 space-y-1.5">
+              <label className="text-xs font-medium text-muted-foreground">Project</label>
+              <Select
+                value={projectName || CLEAR_TASK_TYPE_VALUE}
+                onValueChange={(v) => setProjectName(v === CLEAR_TASK_TYPE_VALUE ? '' : v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select project" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={CLEAR_TASK_TYPE_VALUE}>
+                    <span className="text-muted-foreground">None</span>
+                  </SelectItem>
+                  {projectOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.label}>
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+                        <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{opt.label}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                  {projectName && !projectOptions.some((o) => o.label === projectName) && (
+                    <SelectItem value={projectName}>{projectName}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1.5">

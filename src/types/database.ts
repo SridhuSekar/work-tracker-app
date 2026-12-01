@@ -1,14 +1,15 @@
-export type DropdownCategory = 'attendance' | 'task_status' | 'task_type'
+export type DropdownCategory = 'attendance' | 'task_status' | 'task_type' | 'project'
 
 export interface UserPreferences {
   accent_color?: string
-  theme?: 'light' | 'dark'
+  theme?: 'light' | 'dark' | 'system'
   background_style?: string
   gradient_direction?: string
   landing_page?: string
   date_format?: string
   default_month?: 'current' | 'previous'
   default_task_type?: string
+  default_project?: string
   default_labels?: string[]
 }
 
@@ -53,6 +54,7 @@ export interface TaskRecord {
   description: string | null
   ticket_url: string | null
   task_type: string | null
+  project_name: string | null
   labels: string[]
   frontend_pr_url: string | null
   backend_pr_url: string | null

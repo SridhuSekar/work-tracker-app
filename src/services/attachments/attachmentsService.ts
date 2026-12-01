@@ -3,7 +3,17 @@ import type { TaskAttachment } from '@/types/database'
 
 export const GROWTH_SHEET_BUCKET = 'growth-sheet'
 export const MAX_ATTACHMENT_BYTES = 1 * 1024 * 1024 // 1 MB
+export const SUPABASE_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024 // 1 GB (Supabase Free Tier)
+export const SUPABASE_DB_QUOTA_BYTES = 500 * 1024 * 1024 // 500 MB (Supabase Free Tier)
 export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
+
+export function formatStorageBytes(bytes: number): string {
+  if (bytes <= 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB']
+  const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
+  const value = bytes / 1024 ** exponent
+  return `${value >= 100 || exponent === 0 ? value.toFixed(0) : value.toFixed(2)} ${units[exponent]}`
+}
 
 export function validateImageFile(file: File): string | null {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type as (typeof ALLOWED_IMAGE_TYPES)[number])) {
@@ -175,4 +185,35 @@ export async function cleanupTaskStorageObjects(
   if (error) {
     throw new Error(`Failed to clean up task attachments from storage: ${error.message}`)
   }
+}
+
+export async function fetchUserStorageUsage(
+  userId: string,
+): Promise<{ usedBytes: number; fileCount: number; dbBytes: number | null }> {
+  const { data: rpcData, error: rpcError } = await supabase.rpc('get_user_storage_usage')
+  if (!rpcError && Array.isArray(rpcData) && rpcData.length > 0) {
+    const row = rpcData[0] as {
+      used_bytes?: number | string | null
+      file_count?: number | string | null
+      db_size_bytes?: number | string | null
+    }
+    return {
+      usedBytes: Number(row.used_bytes ?? 0),
+      fileCount: Number(row.file_count ?? 0),
+      dbBytes: row.db_size_bytes !== undefined && row.db_size_bytes !== null
+        ? Number(row.db_size_bytes)
+        : null,
+    }
+  }
+
+  const { data, error } = await supabase
+    .from('task_attachments')
+    .select('file_size')
+    .eq('user_id', userId)
+
+  if (error) throw error
+
+  const rows = data ?? []
+  const usedBytes = rows.reduce((sum, row) => sum + (row.file_size ?? 0), 0)
+  return { usedBytes, fileCount: rows.length, dbBytes: null }
 }

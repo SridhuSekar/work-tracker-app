@@ -211,6 +211,7 @@ export function useGrowthSheet(month: number, year: number) {
       description: task.description,
       ticket_url: task.ticket_url,
       task_type: task.task_type,
+      project_name: task.project_name,
       labels: task.labels ?? [],
       frontend_pr_url: task.frontend_pr_url,
       backend_pr_url: task.backend_pr_url,
