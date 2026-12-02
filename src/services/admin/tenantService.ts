@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { normalizeSupabaseUrl, registrySupabase } from '@/config/supabase'
-import type { TenantConfig } from '@/types/database'
+import type { AccessRequest, TenantConfig } from '@/types/database'
 
 export interface TenantConfigInput {
   id?: string
@@ -68,6 +68,26 @@ export async function updateTenantConfig(
 
 export async function deleteTenantConfig(id: string): Promise<void> {
   const { error } = await registrySupabase.from('tenant_configs').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function listAccessRequests(): Promise<AccessRequest[]> {
+  const { data, error } = await registrySupabase
+    .from('access_requests')
+    .select('*')
+    .eq('status', 'pending')
+    .order('last_requested_at', { ascending: false })
+
+  if (error) throw error
+  return (data ?? []) as AccessRequest[]
+}
+
+export async function dismissAccessRequest(id: string): Promise<void> {
+  const { error } = await registrySupabase
+    .from('access_requests')
+    .update({ status: 'dismissed' })
+    .eq('id', id)
+
   if (error) throw error
 }
 

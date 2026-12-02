@@ -37,6 +37,17 @@ export interface TenantConfig {
   updated_at: string
 }
 
+export interface AccessRequest {
+  id: string
+  user_email: string
+  full_name: string | null
+  avatar_url: string | null
+  status: 'pending' | 'configured' | 'dismissed'
+  last_requested_at: string
+  created_at: string
+  updated_at: string
+}
+
 export interface DropdownOption {
   id: string
   user_id: string

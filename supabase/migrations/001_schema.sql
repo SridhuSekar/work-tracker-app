@@ -611,3 +611,125 @@ as $$
 $$;
 
 grant execute on function public.get_my_tenant_config() to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- 12. Pending Access Requests (Unconfigured Users Who Attempted Sign-In)
+-- -----------------------------------------------------------------------------
+create table if not exists public.access_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_email text not null,
+  full_name text,
+  avatar_url text,
+  status text not null default 'pending' check (status in ('pending', 'configured', 'dismissed')),
+  last_requested_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists idx_access_requests_email_lower
+  on public.access_requests (lower(user_email));
+
+drop trigger if exists trg_access_requests_updated_at on public.access_requests;
+create trigger trg_access_requests_updated_at
+  before update on public.access_requests
+  for each row execute function public.set_updated_at();
+
+alter table public.access_requests enable row level security;
+
+grant select, update, delete on table public.access_requests to authenticated;
+
+drop policy if exists "access_requests_admin_select" on public.access_requests;
+create policy "access_requests_admin_select"
+  on public.access_requests for select to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+drop policy if exists "access_requests_admin_update" on public.access_requests;
+create policy "access_requests_admin_update"
+  on public.access_requests for update to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+drop policy if exists "access_requests_admin_delete" on public.access_requests;
+create policy "access_requests_admin_delete"
+  on public.access_requests for delete to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+drop function if exists public.record_access_request();
+create or replace function public.record_access_request()
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_email text;
+  v_name text;
+  v_avatar text;
+begin
+  v_email := lower(coalesce(auth.jwt() ->> 'email', ''));
+  if v_email = '' then
+    return;
+  end if;
+
+  select
+    coalesce(u.raw_user_meta_data ->> 'full_name', u.raw_user_meta_data ->> 'name'),
+    coalesce(u.raw_user_meta_data ->> 'avatar_url', u.raw_user_meta_data ->> 'picture')
+  into v_name, v_avatar
+  from auth.users u
+  where u.id = auth.uid();
+
+  insert into public.access_requests (user_email, full_name, avatar_url, status, last_requested_at)
+  values (v_email, v_name, v_avatar, 'pending', now())
+  on conflict ((lower(user_email))) do update
+  set
+    full_name = coalesce(excluded.full_name, public.access_requests.full_name),
+    avatar_url = coalesce(excluded.avatar_url, public.access_requests.avatar_url),
+    status = case
+      when public.access_requests.status = 'dismissed' then 'pending'
+      else public.access_requests.status
+    end,
+    last_requested_at = now();
+end;
+$$;
+
+grant execute on function public.record_access_request() to authenticated;
+
+create or replace function public.mark_access_request_configured()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.access_requests
+  set status = 'configured'
+  where lower(user_email) = lower(new.user_email)
+    and status = 'pending';
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_tenant_configs_mark_request on public.tenant_configs;
+create trigger trg_tenant_configs_mark_request
+  after insert or update on public.tenant_configs
+  for each row execute function public.mark_access_request_configured();

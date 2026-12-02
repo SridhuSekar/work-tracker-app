@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   CheckCircle2,
+  Clock,
   Copy,
   Database,
   Edit2,
@@ -12,7 +13,9 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  UserCheck,
   Wifi,
+  X,
   XCircle,
 } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
@@ -28,17 +31,18 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   createTenantConfig,
   deleteTenantConfig,
+  dismissAccessRequest,
+  listAccessRequests,
   listTenantConfigs,
   testTenantConnection,
   updateTenantConfig,
   type TenantConfigInput,
 } from '@/services/admin/tenantService'
-import type { TenantConfig } from '@/types/database'
+import type { AccessRequest, TenantConfig } from '@/types/database'
 
 interface FormState {
   user_email: string
@@ -58,6 +62,16 @@ const EMPTY_FORM: FormState = {
   notes: '',
 }
 
+const DEMO_DB_CONFIG = {
+  url: ((import.meta.env.VITE_DEMO_SUPABASE_URL as string | undefined)?.trim() || '').replace(
+    /\/+$/,
+    '',
+  ),
+  anonKey: (import.meta.env.VITE_DEMO_SUPABASE_ANON_KEY as string | undefined)?.trim() || '',
+}
+
+const HAS_DEMO_DB_PRESET = Boolean(DEMO_DB_CONFIG.url && DEMO_DB_CONFIG.anonKey)
+
 function maskKey(key: string): string {
   if (key.length <= 16) return '••••••••••••••••'
   return `${key.slice(0, 12)}••••••••${key.slice(-6)}`
@@ -75,7 +89,9 @@ function getErrorMessage(err: unknown, fallback: string): string {
 export default function AdminPage() {
   const { isAdmin, user } = useAuth()
   const [configs, setConfigs] = useState<TenantConfig[]>([])
+  const [requests, setRequests] = useState<AccessRequest[]>([])
   const [loading, setLoading] = useState(true)
+  const [dismissingId, setDismissingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({})
 
@@ -97,9 +113,12 @@ export default function AdminPage() {
   useEffect(() => {
     if (!isAdmin) return
     let active = true
-    listTenantConfigs()
-      .then((data) => {
-        if (active) setConfigs(data)
+    Promise.all([listTenantConfigs(), listAccessRequests()])
+      .then(([configData, requestData]) => {
+        if (active) {
+          setConfigs(configData)
+          setRequests(requestData)
+        }
       })
       .catch((err) => {
         if (active) {
@@ -121,8 +140,12 @@ export default function AdminPage() {
     setLoading(true)
     setFeedback(null)
     try {
-      const data = await listTenantConfigs()
-      setConfigs(data)
+      const [configData, requestData] = await Promise.all([
+        listTenantConfigs(),
+        listAccessRequests(),
+      ])
+      setConfigs(configData)
+      setRequests(requestData)
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -157,11 +180,31 @@ export default function AdminPage() {
     return <Navigate to="/dashboard" replace />
   }
 
-  const openAddDialog = () => {
+  const openAddDialog = (prefill?: { email?: string; label?: string }) => {
     setEditing(null)
-    setForm(EMPTY_FORM)
+    setForm({
+      ...EMPTY_FORM,
+      user_email: prefill?.email ?? '',
+      label: prefill?.label ?? '',
+    })
     setTestResult(null)
     setDialogOpen(true)
+  }
+
+  const handleDismissRequest = async (req: AccessRequest) => {
+    setDismissingId(req.id)
+    try {
+      await dismissAccessRequest(req.id)
+      setRequests((prev) => prev.filter((r) => r.id !== req.id))
+      setFeedback({ type: 'success', message: `Dismissed request from ${req.user_email}` })
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: getErrorMessage(err, 'Failed to dismiss request'),
+      })
+    } finally {
+      setDismissingId(null)
+    }
   }
 
   const openEditDialog = (item: TenantConfig) => {
@@ -228,6 +271,9 @@ export default function AdminPage() {
       } else {
         const created = await createTenantConfig(payload)
         setConfigs((prev) => [created, ...prev])
+        setRequests((prev) =>
+          prev.filter((r) => r.user_email.toLowerCase() !== created.user_email.toLowerCase()),
+        )
         setFeedback({ type: 'success', message: 'Client database configuration added.' })
       }
       setDialogOpen(false)
@@ -309,7 +355,7 @@ export default function AdminPage() {
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Button size="sm" onClick={openAddDialog}>
+          <Button size="sm" onClick={() => openAddDialog()}>
             <Plus className="mr-2 h-4 w-4" />
             Add Client DB
           </Button>
@@ -392,6 +438,85 @@ export default function AdminPage() {
       </Card>
 
       <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Clock className="h-4 w-4 text-amber-500" />
+                Pending Access Requests
+                {requests.length > 0 && (
+                  <Badge variant="secondary">{requests.length}</Badge>
+                )}
+              </CardTitle>
+              <CardDescription>
+                Users who signed in before being configured appear here so you can link their
+                database.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {requests.length === 0 ? (
+            <p className="py-4 text-center text-xs text-muted-foreground">
+              No pending access requests right now.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {requests.map((req) => (
+                <div
+                  key={req.id}
+                  className="flex flex-col gap-3 rounded-xl border bg-muted/20 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-foreground">
+                        {req.full_name || req.user_email}
+                      </span>
+                      <Badge variant="outline" className="text-[11px]">
+                        Pending
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{req.user_email}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Requested {new Date(req.last_requested_at).toLocaleString()}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        openAddDialog({
+                          email: req.user_email,
+                          label: req.full_name || req.user_email.split('@')[0],
+                        })
+                      }
+                    >
+                      <UserCheck className="mr-1.5 h-3.5 w-3.5" />
+                      Configure DB
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDismissRequest(req)}
+                      disabled={dismissingId === req.id}
+                      aria-label="Dismiss access request"
+                    >
+                      {dismissingId === req.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <X className="h-3.5 w-3.5" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
         <CardHeader>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -451,6 +576,10 @@ export default function AdminPage() {
                         <Badge variant={item.is_active ? 'default' : 'secondary'}>
                           {item.is_active ? 'Active' : 'Paused'}
                         </Badge>
+                        {HAS_DEMO_DB_PRESET &&
+                          item.supabase_url.replace(/\/+$/, '') === DEMO_DB_CONFIG.url && (
+                            <Badge variant="outline">Demo DB</Badge>
+                          )}
                       </div>
                       <p className="text-sm text-muted-foreground">{item.user_email}</p>
 
@@ -552,9 +681,9 @@ export default function AdminPage() {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <form onSubmit={handleSave}>
-            <DialogHeader>
+        <DialogContent className="flex max-h-[90vh] max-w-2xl flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+          <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
+            <DialogHeader className="shrink-0 border-b px-6 py-4">
               <DialogTitle>
                 {editing ? 'Edit Client Database' : 'Add Client Database'}
               </DialogTitle>
@@ -564,7 +693,7 @@ export default function AdminPage() {
               </DialogDescription>
             </DialogHeader>
 
-            <div className="grid gap-4 py-4">
+            <div className="grid flex-1 gap-4 overflow-y-auto px-6 py-4">
               <div className="grid gap-2">
                 <label htmlFor="tenant-email" className="text-sm font-medium">
                   Client Google Email *
@@ -591,6 +720,55 @@ export default function AdminPage() {
                 />
               </div>
 
+              {HAS_DEMO_DB_PRESET && (
+                <div className="grid gap-2">
+                  <span className="text-sm font-medium">Database Preset</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      variant={
+                        form.supabase_url.trim().replace(/\/+$/, '') !== DEMO_DB_CONFIG.url
+                          ? 'default'
+                          : 'outline'
+                      }
+                      size="sm"
+                      onClick={() => {
+                        setTestResult(null)
+                        if (form.supabase_url.trim().replace(/\/+$/, '') === DEMO_DB_CONFIG.url) {
+                          setForm((f) => ({
+                            ...f,
+                            supabase_url: '',
+                            supabase_anon_key: '',
+                          }))
+                        }
+                      }}
+                    >
+                      Custom Supabase DB
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={
+                        form.supabase_url.trim().replace(/\/+$/, '') === DEMO_DB_CONFIG.url
+                          ? 'default'
+                          : 'outline'
+                      }
+                      size="sm"
+                      onClick={() => {
+                        setTestResult(null)
+                        setForm((f) => ({
+                          ...f,
+                          supabase_url: DEMO_DB_CONFIG.url,
+                          supabase_anon_key: DEMO_DB_CONFIG.anonKey,
+                          notes: f.notes || 'Shared Demo DB',
+                        }))
+                      }}
+                    >
+                      Use Demo DB
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               <div className="grid gap-2">
                 <label htmlFor="tenant-url" className="text-sm font-medium">
                   Supabase Project URL *
@@ -612,10 +790,10 @@ export default function AdminPage() {
                 <label htmlFor="tenant-key" className="text-sm font-medium">
                   Supabase Anon / Publishable Key *
                 </label>
-                <Textarea
+                <Input
                   id="tenant-key"
+                  type="text"
                   required
-                  rows={2}
                   placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... or sb_publishable_..."
                   value={form.supabase_anon_key}
                   onChange={(e) => {
@@ -672,7 +850,7 @@ export default function AdminPage() {
               )}
             </div>
 
-            <DialogFooter className="gap-2 sm:justify-between">
+            <DialogFooter className="shrink-0 gap-2 border-t px-6 py-4 sm:justify-between">
               <Button
                 type="button"
                 variant="outline"

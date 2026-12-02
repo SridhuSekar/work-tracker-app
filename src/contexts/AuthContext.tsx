@@ -180,6 +180,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (!isOwnerAdmin) {
               setProfile(null)
               setAccessPending(true)
+              void (async () => {
+                try {
+                  await registrySupabase.rpc('record_access_request')
+                } catch {
+                  // Ignore if record_access_request RPC is not yet installed.
+                }
+              })()
               return
             }
 
