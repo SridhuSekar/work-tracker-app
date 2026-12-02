@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
@@ -28,6 +28,7 @@ interface ThemeContextValue {
   setAccentColor: (hex: string) => void
   setBackgroundStyle: (style: string) => void
   setGradientDirection: (dir: GradientDirection) => void
+  resetAppearance: () => void
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
@@ -107,11 +108,42 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     ? (dbDir as GradientDirection)
     : localDir
   const resolvedBackground = resolveBackgroundCss(backgroundStyle, theme, gradientDirection)
+  const prevThemeRef = useRef<ThemeMode | null>(null)
 
   useEffect(() => {
     const root = document.documentElement
-    root.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem(THEME_STORAGE_KEY, themePreference)
+    const isThemeSwitch = prevThemeRef.current !== null && prevThemeRef.current !== theme
+    prevThemeRef.current = theme
+
+    const applyTheme = () => {
+      root.classList.toggle('dark', theme === 'dark')
+      localStorage.setItem(THEME_STORAGE_KEY, themePreference)
+    }
+
+    let timer: number | undefined
+    if (isThemeSwitch) {
+      const docWithVt = document as Document & {
+        startViewTransition?: (cb: () => void) => { finished: Promise<void> }
+      }
+      if (typeof docWithVt.startViewTransition === 'function') {
+        docWithVt.startViewTransition(applyTheme)
+      } else {
+        root.classList.add('theme-transitioning')
+        void root.offsetWidth
+        applyTheme()
+        timer = window.setTimeout(() => {
+          root.classList.remove('theme-transitioning')
+        }, 520)
+      }
+    } else {
+      applyTheme()
+    }
+
+    return () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer)
+      }
+    }
   }, [theme, themePreference])
 
   useEffect(() => {
@@ -136,6 +168,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem(GRADIENT_DIR_STORAGE_KEY, gradientDirection)
   }, [gradientDirection])
+
+  useEffect(() => {
+    const root = document.documentElement
+    if (resolvedBackground) {
+      root.dataset.hasBg = 'true'
+      document.body.style.background = resolvedBackground
+      document.body.style.backgroundAttachment = 'fixed'
+    } else {
+      delete root.dataset.hasBg
+      document.body.style.background = ''
+      document.body.style.backgroundAttachment = ''
+    }
+  }, [resolvedBackground])
 
   const persistPreference = (partial: {
     accent_color?: string
@@ -176,6 +221,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     persistPreference({ gradient_direction: dir })
   }
 
+  const resetAppearance = () => {
+    setLocalAccent(DEFAULT_ACCENT_COLOR)
+    setLocalBg('default')
+    setLocalDir('45deg')
+    persistPreference({
+      accent_color: DEFAULT_ACCENT_COLOR,
+      background_style: 'default',
+      gradient_direction: '45deg',
+    })
+  }
+
   return (
     <ThemeContext.Provider
       value={{
@@ -190,6 +246,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setAccentColor,
         setBackgroundStyle,
         setGradientDirection,
+        resetAppearance,
       }}
     >
       {children}

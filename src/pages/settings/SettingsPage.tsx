@@ -245,6 +245,7 @@ export default function SettingsPage() {
     setAccentColor,
     setBackgroundStyle,
     setGradientDirection,
+    resetAppearance,
   } = useTheme()
   const [gradStart, setGradStart] = useState('#eff6ff')
   const [gradEnd, setGradEnd] = useState('#fdf2f8')
@@ -255,9 +256,7 @@ export default function SettingsPage() {
     gradientDirection === '45deg'
 
   const handleResetAppearance = () => {
-    setAccentColor(DEFAULT_ACCENT_COLOR)
-    setBackgroundStyle('default')
-    setGradientDirection('45deg')
+    resetAppearance()
     setGradStart('#eff6ff')
     setGradEnd('#fdf2f8')
     showToast({ title: 'Appearance reset to defaults', variant: 'success' })

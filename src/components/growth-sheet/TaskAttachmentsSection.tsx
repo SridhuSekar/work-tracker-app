@@ -23,11 +23,13 @@ interface PendingFile {
 interface TaskAttachmentsSectionProps {
   taskId: string
   allowUpload?: boolean
+  allowDelete?: boolean
 }
 
 export function TaskAttachmentsSection({
   taskId,
   allowUpload = true,
+  allowDelete = true,
 }: TaskAttachmentsSectionProps) {
   const { user } = useAuth()
   const { showToast } = useToast()
@@ -299,19 +301,21 @@ export function TaskAttachmentsSection({
                         <Maximize2 className="h-3 w-3" />
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteUploaded(att)}
-                      disabled={isDeleting}
-                      className="rounded p-1 text-destructive hover:bg-destructive/10 disabled:opacity-50"
-                      aria-label={`Delete ${att.file_name}`}
-                    >
-                      {isDeleting ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-3 w-3" />
-                      )}
-                    </button>
+                    {allowDelete && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteUploaded(att)}
+                        disabled={isDeleting}
+                        className="rounded p-1 text-destructive hover:bg-destructive/10 disabled:opacity-50"
+                        aria-label={`Delete ${att.file_name}`}
+                      >
+                        {isDeleting ? (
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3 w-3" />
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

@@ -169,7 +169,7 @@ export function TaskDetailDialog({
             </div>
           )}
 
-          <TaskAttachmentsSection taskId={task.id} allowUpload />
+          <TaskAttachmentsSection taskId={task.id} allowUpload={false} allowDelete={false} />
 
           <div className="flex flex-wrap gap-4 border-t pt-3 text-xs text-muted-foreground">
             <span>Created: {format(new Date(task.created_at), 'MMM dd, yyyy HH:mm')}</span>

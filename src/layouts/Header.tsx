@@ -72,7 +72,7 @@ export function Header({ onMenuClick }: HeaderProps) {
       className={cn(
         'sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:h-16 sm:px-6',
         resolvedBackground
-          ? 'border-black/10 bg-transparent dark:border-white/12'
+          ? 'border-black/10 bg-white/25 backdrop-blur-md dark:border-white/12 dark:bg-black/20'
           : 'bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80',
       )}
     >
