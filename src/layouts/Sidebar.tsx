@@ -27,15 +27,18 @@ const baseNavItems = [
   { to: '/growth-sheet', label: 'Growth Sheet', icon: Table2 },
   { to: '/reports', label: 'Reports', icon: FileBarChart2 },
   { to: '/storage', label: 'Storage', icon: HardDrive },
-  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarProps) {
   const { resolvedBackground } = useTheme()
   const { isAdmin } = useAuth()
   const navItems = isAdmin
-    ? [...baseNavItems, { to: '/admin', label: 'Admin', icon: ShieldCheck }]
-    : baseNavItems
+    ? [
+        ...baseNavItems,
+        { to: '/admin', label: 'Admin', icon: ShieldCheck },
+        { to: '/settings', label: 'Settings', icon: Settings },
+      ]
+    : [...baseNavItems, { to: '/settings', label: 'Settings', icon: Settings }]
 
   return (
     <>

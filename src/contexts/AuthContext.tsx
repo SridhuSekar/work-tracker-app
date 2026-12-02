@@ -43,6 +43,7 @@ interface AuthContextValue {
   user: User | null
   profile: Profile | null
   isAdmin: boolean
+  accessPending: boolean
   activeTenant: ActiveTenantConfig | null
   loading: boolean
   switchingTenant: boolean
@@ -50,6 +51,7 @@ interface AuthContextValue {
   loginWithGoogle: () => Promise<void>
   logout: () => Promise<void>
   refreshProfile: () => Promise<void>
+  recheckTenantAccess: () => Promise<void>
   updatePreferences: (partial: Partial<UserPreferences>) => Promise<void>
   clearAuthError: () => void
 }
@@ -89,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const tenantCheckedUserIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
   const [switchingTenant, setSwitchingTenant] = useState<boolean>(false)
+  const [accessPending, setAccessPending] = useState<boolean>(false)
   const [authError, setAuthError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -160,10 +163,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
           }
         } catch {
-          // Ignore if tenant_configs RPC is not yet installed; fall back to primary DB.
+          // Ignore if tenant_configs RPC is not yet installed; fall back below.
         }
       }
 
+      if (!isUsingTenantDatabase) {
+        try {
+          const existingProfile = await fetchProfile(authUser.id)
+          const isOwnerAdmin =
+            Boolean(existingProfile?.is_admin) ||
+            (Boolean(ADMIN_EMAIL) && authUser.email?.toLowerCase() === ADMIN_EMAIL)
+
+          if (!isOwnerAdmin) {
+            setProfile(null)
+            setAccessPending(true)
+            return
+          }
+
+          setAccessPending(false)
+          if (existingProfile) {
+            hydratePreferencesCache(existingProfile.preferences)
+            setProfile(existingProfile)
+            return
+          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Failed to verify account access'
+          setAuthError(message)
+          setProfile(null)
+          setAccessPending(true)
+          return
+        }
+      }
+
+      setAccessPending(false)
       await syncUserProfile(authUser)
     },
     [syncUserProfile],
@@ -176,18 +208,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth
       .getSession()
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
         if (!mounted) return
         if (error) {
           setAuthError(error.message)
           setSession(null)
           setUser(null)
           setProfile(null)
+          setAccessPending(false)
         } else {
           setSession(data.session)
           setUser(data.session?.user ?? null)
           if (data.session?.user) {
-            void resolveTenantAndSync(data.session.user)
+            await resolveTenantAndSync(data.session.user)
           }
         }
       })
@@ -205,6 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_OUT') {
         tenantCheckedUserIdRef.current = null
         setProfile(null)
+        setAccessPending(false)
       } else if (nextSession?.user) {
         void resolveTenantAndSync(nextSession.user)
       }
@@ -234,6 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(null)
       setUser(null)
       setProfile(null)
+      setAccessPending(false)
       if (isUsingTenantDatabase) {
         clearActiveTenantConfig()
         await registrySupabase.auth.signOut().catch(() => undefined)
@@ -250,6 +285,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return
     await syncUserProfile(user)
   }
+
+  const recheckTenantAccess = useCallback(async () => {
+    if (!user) return
+    tenantCheckedUserIdRef.current = null
+    setAuthError(null)
+    await resolveTenantAndSync(user)
+  }, [resolveTenantAndSync, user])
 
   const updatePreferences = useCallback(
     async (partial: Partial<UserPreferences>) => {
@@ -284,6 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         isAdmin,
+        accessPending,
         activeTenant,
         loading: loading || switchingTenant,
         switchingTenant,
@@ -291,6 +334,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loginWithGoogle,
         logout,
         refreshProfile,
+        recheckTenantAccess,
         updatePreferences,
         clearAuthError,
       }}

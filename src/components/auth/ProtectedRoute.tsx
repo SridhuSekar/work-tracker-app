@@ -3,7 +3,7 @@ import { MainLoader } from '@/components/common/MainLoader'
 import { useAuth } from '@/contexts/AuthContext'
 
 export function ProtectedRoute() {
-  const { session, loading } = useAuth()
+  const { session, loading, accessPending } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -12,6 +12,10 @@ export function ProtectedRoute() {
 
   if (!session) {
     return <Navigate to="/login" state={{ from: location }} replace />
+  }
+
+  if (accessPending) {
+    return <Navigate to="/access-pending" replace />
   }
 
   return <Outlet />

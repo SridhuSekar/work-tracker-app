@@ -7,6 +7,7 @@ import { AppLayout } from '@/layouts/AppLayout'
 import { getLandingPage } from '@/utils/preferences'
 
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
+const AccessPendingPage = lazy(() => import('@/pages/auth/AccessPendingPage'))
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage'))
 const GrowthSheetPage = lazy(() => import('@/pages/growth-sheet/GrowthSheetPage'))
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'))
@@ -29,6 +30,8 @@ export function AppRoutes() {
         <Route element={<PublicOnlyRoute />}>
           <Route path="/login" element={<LoginPage />} />
         </Route>
+
+        <Route path="/access-pending" element={<AccessPendingPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
