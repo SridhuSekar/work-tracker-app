@@ -6,6 +6,8 @@ import {
   CalendarDays,
   CalendarOff,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   ListChecks,
   Palmtree,
@@ -38,7 +40,9 @@ import {
   buildDailyChartData,
   buildTaskStatusDistribution,
   buildWeeklyChartData,
+  buildYearlyMonthlyChartData,
   computeDashboardSummary,
+  computeYearlySummary,
 } from '@/services/reports/reportUtils'
 import { cn } from '@/utils/cn'
 
@@ -63,7 +67,8 @@ const CHART_TOOLTIP_STYLE = {
 }
 
 export default function DashboardPage() {
-  const { month, year } = useMonthContext()
+  const { month, year, setMonthYear } = useMonthContext()
+  const [scopeMode, setScopeMode] = useState<'monthly' | 'yearly'>('monthly')
   const [trendMode, setTrendMode] = useState<'monthly' | 'weekly'>('monthly')
   const { attendanceOptions, taskStatusOptions, loading: optLoading } = useDropdownOptions()
   const {
@@ -72,16 +77,26 @@ export default function DashboardPage() {
     loading: sheetLoading,
     error,
     reload,
-  } = useGrowthSheet(month, year)
+  } = useGrowthSheet(
+    month,
+    year,
+    scopeMode === 'yearly' ? `${year}-01-01` : undefined,
+    scopeMode === 'yearly' ? `${year}-12-31` : undefined,
+  )
 
   const summary = useMemo(
-    () => computeDashboardSummary(month, year, attendanceByDate, tasks),
-    [month, year, attendanceByDate, tasks],
+    () =>
+      scopeMode === 'yearly'
+        ? computeYearlySummary(year, attendanceByDate, tasks)
+        : computeDashboardSummary(month, year, attendanceByDate, tasks),
+    [scopeMode, month, year, attendanceByDate, tasks],
   )
 
   const dailyData = useMemo(() => buildDailyChartData(month, year, tasks), [month, year, tasks])
   const weeklyData = useMemo(() => buildWeeklyChartData(month, year, tasks), [month, year, tasks])
-  const trendData = trendMode === 'weekly' ? weeklyData : dailyData
+  const yearlyData = useMemo(() => buildYearlyMonthlyChartData(year, tasks), [year, tasks])
+  const trendData =
+    scopeMode === 'yearly' ? yearlyData : trendMode === 'weekly' ? weeklyData : dailyData
 
   const attendanceDist = useMemo(
     () => buildAttendanceDistribution(attendanceByDate, attendanceOptions),
@@ -94,7 +109,8 @@ export default function DashboardPage() {
   )
 
   const loading = sheetLoading || optLoading
-  const monthLabel = format(new Date(year, month, 1), 'MMMM yyyy')
+  const periodLabel =
+    scopeMode === 'yearly' ? `${year}` : format(new Date(year, month, 1), 'MMMM yyyy')
 
   const statCards = [
     { label: 'Total Working Days', value: summary.totalWorkingDays, icon: CalendarDays },
@@ -107,34 +123,37 @@ export default function DashboardPage() {
     { label: 'Pending Tasks', value: summary.pendingTasks, icon: Sparkles },
   ]
 
-  const renderTrendToggle = () => (
-    <div className="inline-flex shrink-0 rounded-md border bg-background p-0.5">
-      <button
-        type="button"
-        onClick={() => setTrendMode('monthly')}
-        className={cn(
-          'rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
-          trendMode === 'monthly'
-            ? 'bg-primary text-primary-foreground'
-            : 'text-muted-foreground hover:text-foreground',
-        )}
-      >
-        Daily
-      </button>
-      <button
-        type="button"
-        onClick={() => setTrendMode('weekly')}
-        className={cn(
-          'rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
-          trendMode === 'weekly'
-            ? 'bg-primary text-primary-foreground'
-            : 'text-muted-foreground hover:text-foreground',
-        )}
-      >
-        Weekly
-      </button>
-    </div>
-  )
+  const renderTrendToggle = () => {
+    if (scopeMode === 'yearly') return null
+    return (
+      <div className="inline-flex shrink-0 rounded-md border bg-background p-0.5">
+        <button
+          type="button"
+          onClick={() => setTrendMode('monthly')}
+          className={cn(
+            'rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+            trendMode === 'monthly'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          Daily
+        </button>
+        <button
+          type="button"
+          onClick={() => setTrendMode('weekly')}
+          className={cn(
+            'rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer',
+            trendMode === 'weekly'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          Weekly
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -142,10 +161,67 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Dashboard</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            Monthly overview of attendance and task progress for {monthLabel}.
+            {scopeMode === 'yearly' ? 'Yearly' : 'Monthly'} overview of attendance and task progress
+            for {periodLabel}.
           </p>
         </div>
-        <MonthYearSelector />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border bg-background p-0.5">
+            <button
+              type="button"
+              onClick={() => setScopeMode('monthly')}
+              className={cn(
+                'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                scopeMode === 'monthly'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setScopeMode('yearly')}
+              className={cn(
+                'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                scopeMode === 'yearly'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              Yearly
+            </button>
+          </div>
+
+          {scopeMode === 'yearly' ? (
+            <div className="inline-flex items-center gap-1 rounded-lg border bg-background px-1.5 py-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => setMonthYear(month, year - 1)}
+                aria-label="Previous year"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="min-w-[56px] text-center text-sm font-medium">{year}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => setMonthYear(month, year + 1)}
+                aria-label="Next year"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
+            <MonthYearSelector />
+          )}
+        </div>
       </div>
 
       {error && (
@@ -202,18 +278,22 @@ export default function DashboardPage() {
             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
               <div className="space-y-1">
                 <CardTitle className="text-base">
-                  {trendMode === 'weekly'
-                    ? 'Weekly Task Completion Trends'
-                    : 'Daily Task Completion Trends'}
+                  {scopeMode === 'yearly'
+                    ? 'Monthly Task Completion Trends'
+                    : trendMode === 'weekly'
+                      ? 'Weekly Task Completion Trends'
+                      : 'Daily Task Completion Trends'}
                 </CardTitle>
-                <CardDescription className="text-[13px]">Total vs completed tasks across {monthLabel}</CardDescription>
+                <CardDescription className="text-[13px]">
+                  Total vs completed tasks across {periodLabel}
+                </CardDescription>
               </div>
               {renderTrendToggle()}
             </CardHeader>
             <CardContent className="h-72">
               {tasks.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  No tasks recorded for {monthLabel}.
+                  No tasks recorded for {periodLabel}.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -247,13 +327,17 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Monthly Attendance Distribution</CardTitle>
+              <CardTitle className="text-base">
+                {scopeMode === 'yearly'
+                  ? 'Yearly Attendance Distribution'
+                  : 'Monthly Attendance Distribution'}
+              </CardTitle>
               <CardDescription className="text-[13px]">Breakdown of recorded attendance statuses</CardDescription>
             </CardHeader>
             <CardContent className="h-72">
               {attendanceDist.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  No attendance entries recorded for {monthLabel}.
+                  No attendance entries recorded for {periodLabel}.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -288,7 +372,7 @@ export default function DashboardPage() {
             <CardContent className="h-72">
               {taskStatusDist.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  No tasks recorded for {monthLabel}.
+                  No tasks recorded for {periodLabel}.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
@@ -312,14 +396,18 @@ export default function DashboardPage() {
             <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
               <div className="space-y-1">
                 <CardTitle className="text-base">
-                  {trendMode === 'weekly'
-                    ? 'Weekly Productivity Overview'
-                    : 'Daily Productivity Overview'}
+                  {scopeMode === 'yearly'
+                    ? 'Monthly Productivity Overview'
+                    : trendMode === 'weekly'
+                      ? 'Weekly Productivity Overview'
+                      : 'Daily Productivity Overview'}
                 </CardTitle>
                 <CardDescription className="text-[13px]">
-                  {trendMode === 'weekly'
-                    ? 'Completed vs remaining tasks per week'
-                    : 'Completed vs remaining tasks per day'}
+                  {scopeMode === 'yearly'
+                    ? 'Completed vs remaining tasks per month'
+                    : trendMode === 'weekly'
+                      ? 'Completed vs remaining tasks per week'
+                      : 'Completed vs remaining tasks per day'}
                 </CardDescription>
               </div>
               {renderTrendToggle()}
@@ -327,7 +415,7 @@ export default function DashboardPage() {
             <CardContent className="h-72">
               {tasks.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  No tasks recorded for {monthLabel}.
+                  No tasks recorded for {periodLabel}.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">

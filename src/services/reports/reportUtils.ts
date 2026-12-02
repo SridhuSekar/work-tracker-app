@@ -42,14 +42,11 @@ export interface TicketSummaryRow {
   latestTitle: string
 }
 
-export function computeDashboardSummary(
-  month: number,
-  year: number,
+function computeSummaryForDays(
+  days: Date[],
   attendanceByDate: Map<string, AttendanceRecord>,
   tasks: TaskRecord[],
 ): DashboardSummary {
-  const base = new Date(year, month, 1)
-  const days = eachDayOfInterval({ start: startOfMonth(base), end: endOfMonth(base) })
 
   let weekdays = 0
   let daysWorked = 0
@@ -117,6 +114,29 @@ export function computeDashboardSummary(
   }
 }
 
+export function computeDashboardSummary(
+  month: number,
+  year: number,
+  attendanceByDate: Map<string, AttendanceRecord>,
+  tasks: TaskRecord[],
+): DashboardSummary {
+  const base = new Date(year, month, 1)
+  const days = eachDayOfInterval({ start: startOfMonth(base), end: endOfMonth(base) })
+  return computeSummaryForDays(days, attendanceByDate, tasks)
+}
+
+export function computeYearlySummary(
+  year: number,
+  attendanceByDate: Map<string, AttendanceRecord>,
+  tasks: TaskRecord[],
+): DashboardSummary {
+  const days = eachDayOfInterval({
+    start: new Date(year, 0, 1),
+    end: new Date(year, 11, 31),
+  })
+  return computeSummaryForDays(days, attendanceByDate, tasks)
+}
+
 export function buildDailyChartData(
   month: number,
   year: number,
@@ -175,6 +195,29 @@ export function buildWeeklyChartData(
   }
 
   return weeks
+}
+
+export function buildYearlyMonthlyChartData(year: number, tasks: TaskRecord[]): WeeklyChartPoint[] {
+  const months = Array.from({ length: 12 }, (_, idx) => ({
+    dayLabel: format(new Date(year, idx, 1), 'MMM'),
+    totalTasks: 0,
+    completedTasks: 0,
+    otherTasks: 0,
+  }))
+
+  for (const task of tasks) {
+    const [y, m] = task.task_date.split('-').map(Number)
+    if (y !== year || Number.isNaN(m) || m < 1 || m > 12) continue
+    const bucket = months[m - 1]
+    bucket.totalTasks += 1
+    if (task.status.toLowerCase() === 'completed') {
+      bucket.completedTasks += 1
+    } else {
+      bucket.otherTasks += 1
+    }
+  }
+
+  return months
 }
 
 export function buildAttendanceDistribution(
