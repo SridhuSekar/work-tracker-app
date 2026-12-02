@@ -25,8 +25,8 @@ interface TaskDetailDialogProps {
   statusColor: string
   taskTypeColor?: string
   projectColor?: string
-  onEdit: (task: TaskRecord) => void
-  onDuplicate: (task: TaskRecord) => void
+  onEdit?: (task: TaskRecord) => void
+  onDuplicate?: (task: TaskRecord) => void
   onDelete: (task: TaskRecord) => void
 }
 
@@ -190,31 +190,37 @@ export function TaskDetailDialog({
             <Trash2 className="h-4 w-4" />
             <span>Delete</span>
           </Button>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                onOpenChange(false)
-                onDuplicate(task)
-              }}
-            >
-              <Copy className="h-4 w-4" />
-              <span>Duplicate</span>
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                onOpenChange(false)
-                onEdit(task)
-              }}
-            >
-              <Pencil className="h-4 w-4" />
-              <span>Edit</span>
-            </Button>
-          </div>
+          {(onDuplicate || onEdit) && (
+            <div className="flex gap-2">
+              {onDuplicate && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false)
+                    onDuplicate(task)
+                  }}
+                >
+                  <Copy className="h-4 w-4" />
+                  <span>Duplicate</span>
+                </Button>
+              )}
+              {onEdit && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    onOpenChange(false)
+                    onEdit(task)
+                  }}
+                >
+                  <Pencil className="h-4 w-4" />
+                  <span>Edit</span>
+                </Button>
+              )}
+            </div>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

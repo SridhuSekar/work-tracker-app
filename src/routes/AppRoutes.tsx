@@ -10,6 +10,7 @@ const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage'))
 const GrowthSheetPage = lazy(() => import('@/pages/growth-sheet/GrowthSheetPage'))
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'))
+const StoragePage = lazy(() => import('@/pages/storage/StoragePage'))
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
 
 function PageFallback() {
@@ -33,6 +34,7 @@ export function AppRoutes() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/growth-sheet" element={<GrowthSheetPage />} />
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/storage" element={<StoragePage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>

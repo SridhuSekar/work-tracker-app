@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Table2,
   FileBarChart2,
+  HardDrive,
   Settings,
   X,
   PanelLeftClose,
@@ -23,6 +24,7 @@ const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/growth-sheet', label: 'Growth Sheet', icon: Table2 },
   { to: '/reports', label: 'Reports', icon: FileBarChart2 },
+  { to: '/storage', label: 'Storage', icon: HardDrive },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 

@@ -217,3 +217,99 @@ export async function fetchUserStorageUsage(
   const usedBytes = rows.reduce((sum, row) => sum + (row.file_size ?? 0), 0)
   return { usedBytes, fileCount: rows.length, dbBytes: null }
 }
+
+export interface AttachmentWithTask extends TaskAttachment {
+  task_title: string | null
+  task_date: string | null
+  project_name: string | null
+}
+
+export async function fetchAllUserAttachments(userId: string): Promise<AttachmentWithTask[]> {
+  const { data, error } = await supabase
+    .from('task_attachments')
+    .select('*, tasks(title, task_date, project_name)')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+
+  return (data ?? []).map((row) => {
+    const joined = (row as { tasks?: { title?: string; task_date?: string; project_name?: string | null } | null }).tasks
+    return {
+      id: row.id,
+      task_id: row.task_id,
+      user_id: row.user_id,
+      file_name: row.file_name,
+      file_path: row.file_path,
+      file_type: row.file_type,
+      file_size: row.file_size,
+      created_at: row.created_at,
+      task_title: joined?.title ?? null,
+      task_date: joined?.task_date ?? null,
+      project_name: joined?.project_name ?? null,
+    }
+  })
+}
+
+export async function deleteMultipleTaskAttachments(
+  userId: string,
+  attachments: TaskAttachment[],
+): Promise<void> {
+  if (attachments.length === 0) return
+
+  const paths = attachments.map((a) => a.file_path)
+  const { error: storageError } = await supabase.storage.from(GROWTH_SHEET_BUCKET).remove(paths)
+  if (storageError) throw storageError
+
+  const ids = attachments.map((a) => a.id)
+  const { error: dbError } = await supabase
+    .from('task_attachments')
+    .delete()
+    .in('id', ids)
+    .eq('user_id', userId)
+
+  if (dbError) throw dbError
+}
+
+export interface DbTableBreakdown {
+  tableName: string
+  rowCount: number
+  totalBytes: number | null
+}
+
+export async function fetchDbBreakdown(userId: string): Promise<DbTableBreakdown[]> {
+  const { data: rpcData, error: rpcError } = await supabase.rpc('get_user_db_breakdown')
+  if (!rpcError && Array.isArray(rpcData) && rpcData.length > 0) {
+    return rpcData.map((row) => {
+      const typed = row as {
+        table_name?: string
+        row_count?: number | string | null
+        total_bytes?: number | string | null
+      }
+      return {
+        tableName: typed.table_name ?? 'unknown',
+        rowCount: Number(typed.row_count ?? 0),
+        totalBytes:
+          typed.total_bytes !== undefined && typed.total_bytes !== null
+            ? Number(typed.total_bytes)
+            : null,
+      }
+    })
+  }
+
+  const tables = ['tasks', 'task_attachments', 'attendance', 'user_dropdown_options'] as const
+  const counts = await Promise.all(
+    tables.map(async (tableName) => {
+      const { count } = await supabase
+        .from(tableName)
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+      return {
+        tableName,
+        rowCount: count ?? 0,
+        totalBytes: null,
+      }
+    }),
+  )
+  return counts
+}

@@ -176,7 +176,7 @@ export function DateRangePicker({
       </div>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1.5 w-72 select-none rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+        <div className="absolute right-0 top-full z-50 mt-1.5 w-72 max-w-[calc(100vw-1.5rem)] select-none rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
           <div className="mb-2 flex items-center justify-between">
             <Button
               type="button"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { HardDrive, RefreshCw } from 'lucide-react'
+import { ExternalLink, HardDrive, RefreshCw } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -95,6 +96,7 @@ export function StorageUsageCard({
   userId?: string
   embedded?: boolean
 }) {
+  const navigate = useNavigate()
   const { showToast } = useToast()
   const [usage, setUsage] = useState<StorageUsageState | null>(null)
   const [loading, setLoading] = useState<boolean>(Boolean(userId))
@@ -160,19 +162,33 @@ export function StorageUsageCard({
           Real-time usage vs. plan limits (1 GB storage, 500 MB database).
         </p>
       </div>
-      <AppTooltip content="Refresh storage usage">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-7 shrink-0 gap-1.5 px-2.5 text-xs"
-          onClick={handleRefresh}
-          disabled={loading}
-        >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-          <span>Refresh</span>
-        </Button>
-      </AppTooltip>
+      <div className="flex items-center gap-1.5">
+        <AppTooltip content="Open Storage Manager">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 shrink-0 gap-1 px-2 text-xs"
+            onClick={() => navigate('/storage')}
+          >
+            <ExternalLink className="h-3 w-3" />
+            <span>Manage</span>
+          </Button>
+        </AppTooltip>
+        <AppTooltip content="Refresh storage usage">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 shrink-0 gap-1.5 px-2.5 text-xs"
+            onClick={handleRefresh}
+            disabled={loading}
+          >
+            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+            <span className="hidden sm:inline">Refresh</span>
+          </Button>
+        </AppTooltip>
+      </div>
     </div>
   )
 

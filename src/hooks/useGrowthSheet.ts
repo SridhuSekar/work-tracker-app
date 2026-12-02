@@ -20,7 +20,12 @@ import {
 } from '@/services/tasks/tasksService'
 import type { AttendanceRecord, TaskRecord } from '@/types/database'
 
-export function useGrowthSheet(month: number, year: number) {
+export function useGrowthSheet(
+  month: number,
+  year: number,
+  overrideStartDate?: string,
+  overrideEndDate?: string,
+) {
   const { user } = useAuth()
   const { showToast } = useToast()
 
@@ -30,12 +35,17 @@ export function useGrowthSheet(month: number, year: number) {
   const [error, setError] = useState<string | null>(null)
 
   const { startDate, endDate } = useMemo(() => {
+    if (overrideStartDate && overrideEndDate) {
+      return overrideStartDate <= overrideEndDate
+        ? { startDate: overrideStartDate, endDate: overrideEndDate }
+        : { startDate: overrideEndDate, endDate: overrideStartDate }
+    }
     const base = new Date(year, month, 1)
     return {
       startDate: format(startOfMonth(base), 'yyyy-MM-dd'),
       endDate: format(endOfMonth(base), 'yyyy-MM-dd'),
     }
-  }, [month, year])
+  }, [month, year, overrideStartDate, overrideEndDate])
 
   const loadMonthData = useCallback(async () => {
     if (!user) {

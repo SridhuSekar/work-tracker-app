@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { cleanupTaskStorageObjects } from '@/services/attachments/attachmentsService'
 import type { TaskRecord } from '@/types/database'
 import { compactRichText } from '@/utils/richText'
 
@@ -135,6 +136,32 @@ export async function deleteTask(taskId: string, userId: string): Promise<void> 
     .from('tasks')
     .delete()
     .eq('id', taskId)
+    .eq('user_id', userId)
+
+  if (error) throw error
+}
+
+export async function fetchAllUserTasks(userId: string): Promise<TaskRecord[]> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('*')
+    .eq('user_id', userId)
+    .order('task_date', { ascending: false })
+    .order('created_at', { ascending: false })
+
+  if (error) throw error
+  return data ?? []
+}
+
+export async function deleteMultipleTasks(userId: string, taskIds: string[]): Promise<void> {
+  if (taskIds.length === 0) return
+
+  await Promise.all(taskIds.map((taskId) => cleanupTaskStorageObjects(taskId, userId)))
+
+  const { error } = await supabase
+    .from('tasks')
+    .delete()
+    .in('id', taskIds)
     .eq('user_id', userId)
 
   if (error) throw error

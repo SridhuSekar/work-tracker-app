@@ -74,6 +74,17 @@ export default function GrowthSheetPage() {
     loading: optionsLoading,
   } = useDropdownOptions()
 
+  const [searchQuery, setSearchQuery] = useState('')
+  const deferredSearchQuery = useDeferredValue(searchQuery)
+  const [statusFilter, setStatusFilter] = useState(ALL_STATUS_VALUE)
+  const [typeFilter, setTypeFilter] = useState(ALL_TYPES_VALUE)
+  const [projectFilter, setProjectFilter] = useState(ALL_PROJECTS_VALUE)
+  const [labelFilter, setLabelFilter] = useState(ALL_LABELS_VALUE)
+  const [attendanceFilter, setAttendanceFilter] = useState(ALL_ATTENDANCE_VALUE)
+  const [startDateFilter, setStartDateFilter] = useState('')
+  const [endDateFilter, setEndDateFilter] = useState('')
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+
   const {
     attendanceByDate,
     tasks,
@@ -85,18 +96,12 @@ export default function GrowthSheetPage() {
     editTask,
     removeTask,
     duplicateTask,
-  } = useGrowthSheet(month, year)
-
-  const [searchQuery, setSearchQuery] = useState('')
-  const deferredSearchQuery = useDeferredValue(searchQuery)
-  const [statusFilter, setStatusFilter] = useState(ALL_STATUS_VALUE)
-  const [typeFilter, setTypeFilter] = useState(ALL_TYPES_VALUE)
-  const [projectFilter, setProjectFilter] = useState(ALL_PROJECTS_VALUE)
-  const [labelFilter, setLabelFilter] = useState(ALL_LABELS_VALUE)
-  const [attendanceFilter, setAttendanceFilter] = useState(ALL_ATTENDANCE_VALUE)
-  const [startDateFilter, setStartDateFilter] = useState('')
-  const [endDateFilter, setEndDateFilter] = useState('')
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  } = useGrowthSheet(
+    month,
+    year,
+    startDateFilter || undefined,
+    endDateFilter || undefined,
+  )
 
   const [formOpen, setFormOpen] = useState(false)
   const [formDate, setFormDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
@@ -110,9 +115,16 @@ export default function GrowthSheetPage() {
   }))
 
   const daysInMonth = useMemo(() => {
+    if (startDateFilter && endDateFilter) {
+      const start = new Date(`${startDateFilter}T00:00:00`)
+      const end = new Date(`${endDateFilter}T00:00:00`)
+      if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start <= end) {
+        return eachDayOfInterval({ start, end })
+      }
+    }
     const base = new Date(year, month, 1)
     return eachDayOfInterval({ start: startOfMonth(base), end: endOfMonth(base) })
-  }, [month, year])
+  }, [month, year, startDateFilter, endDateFilter])
 
   const toggleDayCollapse = useCallback((dateStr: string) => {
     setExpandedDays((prev) => ({ ...prev, [dateStr]: !prev[dateStr] }))
@@ -319,8 +331,13 @@ export default function GrowthSheetPage() {
         <div>
           <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Growth Sheet</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            {format(new Date(year, month, 1), 'MMMM yyyy')} — Daily attendance, action items, and
-            ticket logs.
+            {startDateFilter && endDateFilter
+              ? `${format(new Date(`${startDateFilter}T00:00:00`), 'MMM dd, yyyy')} – ${format(
+                  new Date(`${endDateFilter}T00:00:00`),
+                  'MMM dd, yyyy',
+                )}`
+              : format(new Date(year, month, 1), 'MMMM yyyy')}{' '}
+            — Daily attendance, action items, and ticket logs.
           </p>
         </div>
 
@@ -398,7 +415,12 @@ export default function GrowthSheetPage() {
               mobileFiltersOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
             )}
           >
-            <div className="overflow-hidden lg:overflow-visible">
+            <div
+              className={cn(
+                mobileFiltersOpen ? 'overflow-visible' : 'overflow-hidden',
+                'lg:overflow-visible',
+              )}
+            >
               <div className="grid w-full grid-cols-2 gap-2 pt-2 sm:grid-cols-3 lg:flex lg:w-auto lg:flex-wrap lg:items-center lg:pt-0">
             <Select value={projectFilter} onValueChange={setProjectFilter}>
               <SelectTrigger className="h-8 w-full text-xs lg:w-[130px]">
