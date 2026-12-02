@@ -69,8 +69,8 @@ export default function AccessPendingPage() {
           <div className="flex items-start gap-2.5 rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground">
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <p>
-              Please contact the administrator to configure your dedicated Supabase database. No
-              workspace profile or application data has been created.
+              Please contact the administrator to configure your dedicated database. No workspace
+              profile or application data has been created yet.
             </p>
           </div>
 
