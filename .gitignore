@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.firebase/
+.env
 *.local
 
 # Editor directories and files
