@@ -90,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const profileRef = useRef<Profile | null>(null)
   const tenantCheckedUserIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
+  const [resolvingAccess, setResolvingAccess] = useState<boolean>(false)
   const [switchingTenant, setSwitchingTenant] = useState<boolean>(false)
   const [accessPending, setAccessPending] = useState<boolean>(false)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -122,81 +123,86 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resolveTenantAndSync = useCallback(
     async (authUser: User) => {
-      if (!isUsingTenantDatabase && tenantCheckedUserIdRef.current !== authUser.id) {
-        tenantCheckedUserIdRef.current = authUser.id
-        try {
-          const { data, error } = await registrySupabase.rpc('get_my_tenant_config')
-          if (!error && Array.isArray(data) && data.length > 0) {
-            const tenantRow = data[0] as TenantRpcRow
-            if (
-              tenantRow.supabase_url &&
-              tenantRow.supabase_anon_key &&
-              normalizeSupabaseUrl(tenantRow.supabase_url) !== primarySupabaseUrl
-            ) {
-              setSwitchingTenant(true)
-              setActiveTenantConfig({
-                user_email: authUser.email ?? '',
-                label: tenantRow.label ?? '',
-                supabase_url: tenantRow.supabase_url,
-                supabase_anon_key: tenantRow.supabase_anon_key,
-              })
-              await registrySupabase.auth.signOut().catch(() => undefined)
-              const tenantClient = createTenantClient(
-                tenantRow.supabase_url,
-                tenantRow.supabase_anon_key,
-              )
-              const { error: oauthErr } = await tenantClient.auth.signInWithOAuth({
-                provider: 'google',
-                options: {
-                  redirectTo: window.location.origin,
-                  queryParams: {
-                    login_hint: authUser.email ?? '',
+      setResolvingAccess(true)
+      try {
+        if (!isUsingTenantDatabase && tenantCheckedUserIdRef.current !== authUser.id) {
+          tenantCheckedUserIdRef.current = authUser.id
+          try {
+            const { data, error } = await registrySupabase.rpc('get_my_tenant_config')
+            if (!error && Array.isArray(data) && data.length > 0) {
+              const tenantRow = data[0] as TenantRpcRow
+              if (
+                tenantRow.supabase_url &&
+                tenantRow.supabase_anon_key &&
+                normalizeSupabaseUrl(tenantRow.supabase_url) !== primarySupabaseUrl
+              ) {
+                setSwitchingTenant(true)
+                setActiveTenantConfig({
+                  user_email: authUser.email ?? '',
+                  label: tenantRow.label ?? '',
+                  supabase_url: tenantRow.supabase_url,
+                  supabase_anon_key: tenantRow.supabase_anon_key,
+                })
+                await registrySupabase.auth.signOut().catch(() => undefined)
+                const tenantClient = createTenantClient(
+                  tenantRow.supabase_url,
+                  tenantRow.supabase_anon_key,
+                )
+                const { error: oauthErr } = await tenantClient.auth.signInWithOAuth({
+                  provider: 'google',
+                  options: {
+                    redirectTo: window.location.origin,
+                    queryParams: {
+                      login_hint: authUser.email ?? '',
+                    },
                   },
-                },
-              })
-              if (oauthErr) {
-                clearActiveTenantConfig()
-                setSwitchingTenant(false)
-                setAuthError(oauthErr.message)
+                })
+                if (oauthErr) {
+                  clearActiveTenantConfig()
+                  setSwitchingTenant(false)
+                  setAuthError(oauthErr.message)
+                }
+                return
               }
+            }
+          } catch {
+            // Ignore if tenant_configs RPC is not yet installed; fall back below.
+          }
+        }
+
+        if (!isUsingTenantDatabase) {
+          try {
+            const existingProfile = await fetchProfile(authUser.id)
+            const isOwnerAdmin =
+              Boolean(existingProfile?.is_admin) ||
+              (Boolean(ADMIN_EMAIL) && authUser.email?.toLowerCase() === ADMIN_EMAIL)
+
+            if (!isOwnerAdmin) {
+              setProfile(null)
+              setAccessPending(true)
               return
             }
-          }
-        } catch {
-          // Ignore if tenant_configs RPC is not yet installed; fall back below.
-        }
-      }
 
-      if (!isUsingTenantDatabase) {
-        try {
-          const existingProfile = await fetchProfile(authUser.id)
-          const isOwnerAdmin =
-            Boolean(existingProfile?.is_admin) ||
-            (Boolean(ADMIN_EMAIL) && authUser.email?.toLowerCase() === ADMIN_EMAIL)
-
-          if (!isOwnerAdmin) {
+            setAccessPending(false)
+            if (existingProfile) {
+              hydratePreferencesCache(existingProfile.preferences)
+              setProfile(existingProfile)
+              return
+            }
+          } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to verify account access'
+            setAuthError(message)
             setProfile(null)
             setAccessPending(true)
             return
           }
-
-          setAccessPending(false)
-          if (existingProfile) {
-            hydratePreferencesCache(existingProfile.preferences)
-            setProfile(existingProfile)
-            return
-          }
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Failed to verify account access'
-          setAuthError(message)
-          setProfile(null)
-          setAccessPending(true)
-          return
         }
-      }
 
-      setAccessPending(false)
-      await syncUserProfile(authUser)
+        setAccessPending(false)
+        await syncUserProfile(authUser)
+      } finally {
+        setResolvingAccess(false)
+      }
     },
     [syncUserProfile],
   )
@@ -239,7 +245,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tenantCheckedUserIdRef.current = null
         setProfile(null)
         setAccessPending(false)
+        setResolvingAccess(false)
       } else if (nextSession?.user) {
+        setResolvingAccess(true)
         void resolveTenantAndSync(nextSession.user)
       }
     })
@@ -328,7 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         accessPending,
         activeTenant,
-        loading: loading || switchingTenant,
+        loading: loading || resolvingAccess || switchingTenant,
         switchingTenant,
         authError,
         loginWithGoogle,
