@@ -12,6 +12,7 @@ const GrowthSheetPage = lazy(() => import('@/pages/growth-sheet/GrowthSheetPage'
 const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'))
 const StoragePage = lazy(() => import('@/pages/storage/StoragePage'))
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
+const AdminPage = lazy(() => import('@/pages/admin/AdminPage'))
 
 function PageFallback() {
   return <MainLoader label="Loading page..." />
@@ -36,6 +37,7 @@ export function AppRoutes() {
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/storage" element={<StoragePage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
         </Route>
 

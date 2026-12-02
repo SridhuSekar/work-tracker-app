@@ -26,13 +26,38 @@ create table if not exists public.profiles (
   full_name text,
   email text,
   avatar_url text,
+  is_admin boolean not null default false,
   preferences jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 alter table public.profiles
+  add column if not exists is_admin boolean not null default false;
+
+alter table public.profiles
   add column if not exists preferences jsonb not null default '{}'::jsonb;
+
+create or replace function public.prevent_is_admin_self_change()
+returns trigger
+language plpgsql
+as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' and new.is_admin is true then
+      new.is_admin = false;
+    elsif tg_op = 'UPDATE' and new.is_admin is distinct from old.is_admin then
+      new.is_admin = old.is_admin;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_profiles_protect_is_admin on public.profiles;
+create trigger trg_profiles_protect_is_admin
+  before insert or update on public.profiles
+  for each row execute function public.prevent_is_admin_self_change();
 
 drop trigger if exists trg_profiles_updated_at on public.profiles;
 create trigger trg_profiles_updated_at
@@ -489,3 +514,100 @@ begin
   end loop;
 end
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 11. Multi-Tenant Client Configurations (Admin-Managed)
+-- -----------------------------------------------------------------------------
+create table if not exists public.tenant_configs (
+  id uuid primary key default gen_random_uuid(),
+  user_email text not null,
+  label text not null default '',
+  supabase_url text not null,
+  supabase_anon_key text not null,
+  is_active boolean not null default true,
+  notes text,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists idx_tenant_configs_email_lower
+  on public.tenant_configs (lower(user_email));
+
+drop trigger if exists trg_tenant_configs_updated_at on public.tenant_configs;
+create trigger trg_tenant_configs_updated_at
+  before update on public.tenant_configs
+  for each row execute function public.set_updated_at();
+
+alter table public.tenant_configs enable row level security;
+
+grant select, insert, update, delete on table public.tenant_configs to authenticated;
+
+drop policy if exists "tenant_configs_admin_select" on public.tenant_configs;
+create policy "tenant_configs_admin_select"
+  on public.tenant_configs for select to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+drop policy if exists "tenant_configs_admin_insert" on public.tenant_configs;
+create policy "tenant_configs_admin_insert"
+  on public.tenant_configs for insert to authenticated
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+drop policy if exists "tenant_configs_admin_update" on public.tenant_configs;
+create policy "tenant_configs_admin_update"
+  on public.tenant_configs for update to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+drop policy if exists "tenant_configs_admin_delete" on public.tenant_configs;
+create policy "tenant_configs_admin_delete"
+  on public.tenant_configs for delete to authenticated
+  using (
+    exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_admin = true
+    )
+  );
+
+drop function if exists public.get_my_tenant_config();
+create or replace function public.get_my_tenant_config()
+returns table (
+  supabase_url text,
+  supabase_anon_key text,
+  label text
+)
+language sql
+security definer
+set search_path = public
+as $$
+  select
+    tc.supabase_url,
+    tc.supabase_anon_key,
+    tc.label
+  from public.tenant_configs tc
+  where lower(tc.user_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    and tc.is_active = true
+  limit 1;
+$$;
+
+grant execute on function public.get_my_tenant_config() to authenticated;

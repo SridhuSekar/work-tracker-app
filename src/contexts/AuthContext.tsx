@@ -8,7 +8,19 @@ import {
   type ReactNode,
 } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { isSupabaseConfigured, supabase } from '@/config/supabase'
+import {
+  activeTenant,
+  clearActiveTenantConfig,
+  createTenantClient,
+  isSupabaseConfigured,
+  isUsingTenantDatabase,
+  normalizeSupabaseUrl,
+  primarySupabaseUrl,
+  registrySupabase,
+  setActiveTenantConfig,
+  supabase,
+  type ActiveTenantConfig,
+} from '@/config/supabase'
 import {
   fetchProfile,
   signInWithGoogle,
@@ -18,11 +30,22 @@ import {
 } from '@/services/auth/authService'
 import type { Profile, UserPreferences } from '@/types/database'
 
+const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL as string | undefined)?.trim().toLowerCase()
+
+interface TenantRpcRow {
+  supabase_url: string
+  supabase_anon_key: string
+  label: string | null
+}
+
 interface AuthContextValue {
   session: Session | null
   user: User | null
   profile: Profile | null
+  isAdmin: boolean
+  activeTenant: ActiveTenantConfig | null
   loading: boolean
+  switchingTenant: boolean
   authError: string | null
   loginWithGoogle: () => Promise<void>
   logout: () => Promise<void>
@@ -63,7 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const profileRef = useRef<Profile | null>(null)
+  const tenantCheckedUserIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
+  const [switchingTenant, setSwitchingTenant] = useState<boolean>(false)
   const [authError, setAuthError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -92,6 +117,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const resolveTenantAndSync = useCallback(
+    async (authUser: User) => {
+      if (!isUsingTenantDatabase && tenantCheckedUserIdRef.current !== authUser.id) {
+        tenantCheckedUserIdRef.current = authUser.id
+        try {
+          const { data, error } = await registrySupabase.rpc('get_my_tenant_config')
+          if (!error && Array.isArray(data) && data.length > 0) {
+            const tenantRow = data[0] as TenantRpcRow
+            if (
+              tenantRow.supabase_url &&
+              tenantRow.supabase_anon_key &&
+              normalizeSupabaseUrl(tenantRow.supabase_url) !== primarySupabaseUrl
+            ) {
+              setSwitchingTenant(true)
+              setActiveTenantConfig({
+                user_email: authUser.email ?? '',
+                label: tenantRow.label ?? '',
+                supabase_url: tenantRow.supabase_url,
+                supabase_anon_key: tenantRow.supabase_anon_key,
+              })
+              await registrySupabase.auth.signOut().catch(() => undefined)
+              const tenantClient = createTenantClient(
+                tenantRow.supabase_url,
+                tenantRow.supabase_anon_key,
+              )
+              const { error: oauthErr } = await tenantClient.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                  redirectTo: window.location.origin,
+                  queryParams: {
+                    login_hint: authUser.email ?? '',
+                  },
+                },
+              })
+              if (oauthErr) {
+                clearActiveTenantConfig()
+                setSwitchingTenant(false)
+                setAuthError(oauthErr.message)
+              }
+              return
+            }
+          }
+        } catch {
+          // Ignore if tenant_configs RPC is not yet installed; fall back to primary DB.
+        }
+      }
+
+      await syncUserProfile(authUser)
+    },
+    [syncUserProfile],
+  )
+
   useEffect(() => {
     if (!isSupabaseConfigured) return
 
@@ -110,7 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(data.session)
           setUser(data.session?.user ?? null)
           if (data.session?.user) {
-            void syncUserProfile(data.session.user)
+            void resolveTenantAndSync(data.session.user)
           }
         }
       })
@@ -126,9 +203,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(nextSession?.user ?? null)
 
       if (event === 'SIGNED_OUT') {
+        tenantCheckedUserIdRef.current = null
         setProfile(null)
       } else if (nextSession?.user) {
-        void syncUserProfile(nextSession.user)
+        void resolveTenantAndSync(nextSession.user)
       }
     })
 
@@ -136,7 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false
       subscription.unsubscribe()
     }
-  }, [syncUserProfile])
+  }, [resolveTenantAndSync])
 
   const loginWithGoogle = async () => {
     setAuthError(null)
@@ -156,6 +234,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(null)
       setUser(null)
       setProfile(null)
+      if (isUsingTenantDatabase) {
+        clearActiveTenantConfig()
+        await registrySupabase.auth.signOut().catch(() => undefined)
+        window.location.replace('/login')
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Sign-out failed'
       setAuthError(message)
@@ -189,13 +272,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearAuthError = () => setAuthError(null)
 
+  const isAdmin =
+    !isUsingTenantDatabase &&
+    (Boolean(profile?.is_admin) ||
+      (Boolean(ADMIN_EMAIL) && user?.email?.toLowerCase() === ADMIN_EMAIL))
+
   return (
     <AuthContext.Provider
       value={{
         session,
         user,
         profile,
-        loading,
+        isAdmin,
+        activeTenant,
+        loading: loading || switchingTenant,
+        switchingTenant,
         authError,
         loginWithGoogle,
         logout,

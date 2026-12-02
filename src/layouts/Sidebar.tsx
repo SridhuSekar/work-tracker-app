@@ -5,11 +5,13 @@ import {
   FileBarChart2,
   HardDrive,
   Settings,
+  ShieldCheck,
   X,
   PanelLeftClose,
 } from 'lucide-react'
 import { AppLogo } from '@/components/common/AppLogo'
 import { AppTooltip } from '@/components/ui/tooltip'
+import { useAuth } from '@/contexts/AuthContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { cn } from '@/utils/cn'
 
@@ -20,7 +22,7 @@ interface SidebarProps {
   onToggleCollapse: () => void
 }
 
-const navItems = [
+const baseNavItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/growth-sheet', label: 'Growth Sheet', icon: Table2 },
   { to: '/reports', label: 'Reports', icon: FileBarChart2 },
@@ -30,6 +32,10 @@ const navItems = [
 
 export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarProps) {
   const { resolvedBackground } = useTheme()
+  const { isAdmin } = useAuth()
+  const navItems = isAdmin
+    ? [...baseNavItems, { to: '/admin', label: 'Admin', icon: ShieldCheck }]
+    : baseNavItems
 
   return (
     <>

@@ -18,7 +18,21 @@ export interface Profile {
   full_name: string | null
   email: string | null
   avatar_url: string | null
+  is_admin?: boolean
   preferences?: UserPreferences | null
+  created_at: string
+  updated_at: string
+}
+
+export interface TenantConfig {
+  id: string
+  user_email: string
+  label: string
+  supabase_url: string
+  supabase_anon_key: string
+  is_active: boolean
+  notes: string | null
+  created_by: string | null
   created_at: string
   updated_at: string
 }
