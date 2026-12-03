@@ -89,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const profileRef = useRef<Profile | null>(null)
   const tenantCheckedUserIdRef = useRef<string | null>(null)
+  const resolvedUserIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured)
   const [resolvingAccess, setResolvingAccess] = useState<boolean>(false)
   const [switchingTenant, setSwitchingTenant] = useState<boolean>(false)
@@ -178,6 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               (Boolean(ADMIN_EMAIL) && authUser.email?.toLowerCase() === ADMIN_EMAIL)
 
             if (!isOwnerAdmin) {
+              resolvedUserIdRef.current = authUser.id
               setProfile(null)
               setAccessPending(true)
               void (async () => {
@@ -192,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
             setAccessPending(false)
             if (existingProfile) {
+              resolvedUserIdRef.current = authUser.id
               hydratePreferencesCache(existingProfile.preferences)
               setProfile(existingProfile)
               return
@@ -207,6 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setAccessPending(false)
         await syncUserProfile(authUser)
+        resolvedUserIdRef.current = authUser.id
       } finally {
         setResolvingAccess(false)
       }
@@ -246,16 +250,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return
       setSession(nextSession)
-      setUser(nextSession?.user ?? null)
+      const nextUser = nextSession?.user ?? null
+      setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser))
 
       if (event === 'SIGNED_OUT') {
         tenantCheckedUserIdRef.current = null
+        resolvedUserIdRef.current = null
         setProfile(null)
         setAccessPending(false)
         setResolvingAccess(false)
-      } else if (nextSession?.user) {
+      } else if (nextUser && resolvedUserIdRef.current !== nextUser.id) {
         setResolvingAccess(true)
-        void resolveTenantAndSync(nextSession.user)
+        void resolveTenantAndSync(nextUser)
       }
     })
 
@@ -280,6 +286,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAuthError(null)
     try {
       await signOutUser()
+      tenantCheckedUserIdRef.current = null
+      resolvedUserIdRef.current = null
       setSession(null)
       setUser(null)
       setProfile(null)
@@ -304,6 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const recheckTenantAccess = useCallback(async () => {
     if (!user) return
     tenantCheckedUserIdRef.current = null
+    resolvedUserIdRef.current = null
     setAuthError(null)
     await resolveTenantAndSync(user)
   }, [resolveTenantAndSync, user])
