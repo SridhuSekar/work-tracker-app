@@ -388,11 +388,18 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Settings</h1>
-        <p className="text-xs text-muted-foreground sm:text-sm">
-          Manage your Google account profile, preferences, and synced dropdown options.
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Settings</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
+            Manage your Google account profile, preferences, and synced dropdown options.
+          </p>
+        </div>
+        <AppTooltip content="App version">
+          <span className="shrink-0 cursor-default rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+            v{__APP_VERSION__}
+          </span>
+        </AppTooltip>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
