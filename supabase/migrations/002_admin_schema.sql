@@ -128,6 +128,24 @@ $$;
 
 grant execute on function public.get_my_tenant_config() to authenticated;
 
+drop function if exists public.is_tenant_active(text, text);
+create or replace function public.is_tenant_active(p_email text, p_supabase_url text)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.tenant_configs tc
+    where lower(tc.user_email) = lower(trim(coalesce(p_email, '')))
+      and rtrim(trim(tc.supabase_url), '/') = rtrim(trim(coalesce(p_supabase_url, '')), '/')
+      and tc.is_active = true
+  );
+$$;
+
+grant execute on function public.is_tenant_active(text, text) to anon, authenticated;
+
 -- -----------------------------------------------------------------------------
 -- 3. Pending Access Requests (Unconfigured Users Who Attempted Sign-In)
 -- -----------------------------------------------------------------------------

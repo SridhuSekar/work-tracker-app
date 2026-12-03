@@ -1,19 +1,39 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { PublicOnlyRoute } from '@/components/auth/PublicOnlyRoute'
 import { MainLoader } from '@/components/common/MainLoader'
 import { AppLayout } from '@/layouts/AppLayout'
+import AccessPendingPage from '@/pages/auth/AccessPendingPage'
+import LoginPage from '@/pages/auth/LoginPage'
 import { getLandingPage } from '@/utils/preferences'
 
-const LoginPage = lazy(() => import('@/pages/auth/LoginPage'))
-const AccessPendingPage = lazy(() => import('@/pages/auth/AccessPendingPage'))
-const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage'))
-const GrowthSheetPage = lazy(() => import('@/pages/growth-sheet/GrowthSheetPage'))
-const ReportsPage = lazy(() => import('@/pages/reports/ReportsPage'))
-const StoragePage = lazy(() => import('@/pages/storage/StoragePage'))
-const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'))
-const AdminPage = lazy(() => import('@/pages/admin/AdminPage'))
+function lazyWithRetry<T extends ComponentType<unknown>>(
+  importer: () => Promise<{ default: T }>,
+) {
+  return lazy(async () => {
+    const retryKey = 'growth-sheet-chunk-retried'
+    try {
+      const mod = await importer()
+      sessionStorage.removeItem(retryKey)
+      return mod
+    } catch (err) {
+      if (!sessionStorage.getItem(retryKey)) {
+        sessionStorage.setItem(retryKey, '1')
+        window.location.reload()
+        return new Promise<{ default: T }>(() => {})
+      }
+      throw err
+    }
+  })
+}
+
+const DashboardPage = lazyWithRetry(() => import('@/pages/dashboard/DashboardPage'))
+const GrowthSheetPage = lazyWithRetry(() => import('@/pages/growth-sheet/GrowthSheetPage'))
+const ReportsPage = lazyWithRetry(() => import('@/pages/reports/ReportsPage'))
+const StoragePage = lazyWithRetry(() => import('@/pages/storage/StoragePage'))
+const SettingsPage = lazyWithRetry(() => import('@/pages/settings/SettingsPage'))
+const AdminPage = lazyWithRetry(() => import('@/pages/admin/AdminPage'))
 
 function PageFallback() {
   return <MainLoader label="Loading page..." />

@@ -122,10 +122,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const enforceActiveTenantAccess = useCallback(async (email?: string | null) => {
+    if (!isUsingTenantDatabase || !activeTenant || !email) return true
+    try {
+      const { data, error } = await registrySupabase.rpc('is_tenant_active', {
+        p_email: email,
+        p_supabase_url: activeTenant.supabase_url,
+      })
+      if (!error && data === false) {
+        await signOutUser().catch(() => undefined)
+        clearActiveTenantConfig()
+        await registrySupabase.auth.signOut().catch(() => undefined)
+        tenantCheckedUserIdRef.current = null
+        resolvedUserIdRef.current = null
+        setSession(null)
+        setUser(null)
+        setProfile(null)
+        window.location.replace('/login')
+        return false
+      }
+    } catch {
+      // Ignore transient network errors or missing RPC.
+    }
+    return true
+  }, [])
+
   const resolveTenantAndSync = useCallback(
     async (authUser: User) => {
       setResolvingAccess(true)
       try {
+        if (isUsingTenantDatabase) {
+          const stillActive = await enforceActiveTenantAccess(authUser.email)
+          if (!stillActive) return
+        }
+
         if (!isUsingTenantDatabase && tenantCheckedUserIdRef.current !== authUser.id) {
           tenantCheckedUserIdRef.current = authUser.id
           try {
@@ -215,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setResolvingAccess(false)
       }
     },
-    [syncUserProfile],
+    [enforceActiveTenantAccess, syncUserProfile],
   )
 
   useEffect(() => {
@@ -270,6 +300,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe()
     }
   }, [resolveTenantAndSync])
+
+  useEffect(() => {
+    if (!isUsingTenantDatabase || !user?.email) return
+
+    const checkAccess = () => {
+      if (document.visibilityState === 'visible') {
+        void enforceActiveTenantAccess(user.email)
+      }
+    }
+
+    const intervalId = window.setInterval(() => {
+      void enforceActiveTenantAccess(user.email)
+    }, 60_000)
+
+    document.addEventListener('visibilitychange', checkAccess)
+    return () => {
+      window.clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', checkAccess)
+    }
+  }, [enforceActiveTenantAccess, user?.email])
 
   const loginWithGoogle = async () => {
     setAuthError(null)
