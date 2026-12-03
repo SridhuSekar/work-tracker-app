@@ -232,6 +232,20 @@ function DropdownOptionSection({
   )
 }
 
+const DEFAULT_GRADIENT_START = '#3e5370'
+const DEFAULT_GRADIENT_END = '#b05487'
+
+function parseCustomGradientColors(style: string): { start: string; end: string } {
+  if (!style.startsWith('linear-gradient(')) {
+    return { start: DEFAULT_GRADIENT_START, end: DEFAULT_GRADIENT_END }
+  }
+  const matches = style.match(/#[0-9a-fA-F]{6}/g)
+  if (matches && matches.length >= 2) {
+    return { start: matches[0].toLowerCase(), end: matches[1].toLowerCase() }
+  }
+  return { start: DEFAULT_GRADIENT_START, end: DEFAULT_GRADIENT_END }
+}
+
 export default function SettingsPage() {
   const { user, profile, updatePreferences } = useAuth()
   const { showToast } = useToast()
@@ -247,8 +261,16 @@ export default function SettingsPage() {
     setGradientDirection,
     resetAppearance,
   } = useTheme()
-  const [gradStart, setGradStart] = useState('#eff6ff')
-  const [gradEnd, setGradEnd] = useState('#fdf2f8')
+  const parsedGradient = parseCustomGradientColors(backgroundStyle)
+  const [gradDraft, setGradDraft] = useState<{
+    sourceBg: string
+    start: string
+    end: string
+  } | null>(null)
+  const gradStart =
+    gradDraft && gradDraft.sourceBg === backgroundStyle ? gradDraft.start : parsedGradient.start
+  const gradEnd =
+    gradDraft && gradDraft.sourceBg === backgroundStyle ? gradDraft.end : parsedGradient.end
 
   const isDefaultAppearance =
     accentColor.toLowerCase() === DEFAULT_ACCENT_COLOR.toLowerCase() &&
@@ -257,8 +279,7 @@ export default function SettingsPage() {
 
   const handleResetAppearance = () => {
     resetAppearance()
-    setGradStart('#eff6ff')
-    setGradEnd('#fdf2f8')
+    setGradDraft(null)
     showToast({ title: 'Appearance reset to defaults', variant: 'success' })
   }
   const {
@@ -668,7 +689,13 @@ export default function SettingsPage() {
                 <input
                   type="color"
                   value={gradStart}
-                  onChange={(e) => setGradStart(e.target.value)}
+                  onChange={(e) =>
+                    setGradDraft({
+                      sourceBg: backgroundStyle,
+                      start: e.target.value,
+                      end: gradEnd,
+                    })
+                  }
                   className="h-7 w-7 cursor-pointer rounded border bg-transparent p-0.5"
                   aria-label="Gradient start color"
                 />
@@ -676,7 +703,13 @@ export default function SettingsPage() {
                 <input
                   type="color"
                   value={gradEnd}
-                  onChange={(e) => setGradEnd(e.target.value)}
+                  onChange={(e) =>
+                    setGradDraft({
+                      sourceBg: backgroundStyle,
+                      start: gradStart,
+                      end: e.target.value,
+                    })
+                  }
                   className="h-7 w-7 cursor-pointer rounded border bg-transparent p-0.5"
                   aria-label="Gradient end color"
                 />
@@ -685,11 +718,12 @@ export default function SettingsPage() {
                   size="sm"
                   variant="outline"
                   className="h-7 px-2.5 text-xs"
-                  onClick={() =>
+                  onClick={() => {
+                    setGradDraft(null)
                     setBackgroundStyle(
                       `linear-gradient(${gradientDirection}, ${gradStart} 0%, ${gradEnd} 100%)`,
                     )
-                  }
+                  }}
                 >
                   Apply Gradient
                 </Button>
