@@ -81,6 +81,7 @@ export function TaskDetailDialog({
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
             {task.task_type && <StatusPill label={task.task_type} color={taskTypeColor} />}
             <DialogTitle className="text-lg leading-snug">{task.title}</DialogTitle>
+            <CopyLinkButton url={task.title} label="title" />
           </div>
           <DialogDescription className="sr-only">Task details</DialogDescription>
         </DialogHeader>

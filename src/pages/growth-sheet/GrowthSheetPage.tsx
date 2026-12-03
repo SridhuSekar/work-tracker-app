@@ -1010,8 +1010,12 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                       return (
                         <div
                           key={task.id}
+                          onClick={() => {
+                            if (hasDetails) toggleTaskExpand(task.id)
+                          }}
                           className={cn(
                             'flex flex-col gap-2 px-3.5 py-2 hover:bg-muted/30 sm:flex-row sm:justify-between',
+                            hasDetails && 'cursor-pointer',
                             isTaskExpanded ? 'sm:items-start' : 'sm:items-center',
                           )}
                         >
@@ -1022,7 +1026,10 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                               >
                                 <button
                                   type="button"
-                                  onClick={() => toggleTaskExpand(task.id)}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    toggleTaskExpand(task.id)
+                                  }}
                                   aria-expanded={isTaskExpanded}
                                   aria-label={
                                     isTaskExpanded ? 'Collapse task details' : 'Expand task details'
@@ -1076,18 +1083,28 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                   </span>
                                 </>
                               )}
-                              <AppTooltip
-                                content={task.title}
-                                contentClassName="max-w-[70vw] whitespace-normal break-words"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={() => onViewTask(task)}
-                                  className="min-w-0 flex-1 truncate text-left text-[13px] font-medium hover:text-primary hover:underline sm:text-[14px]"
+                              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                                <AppTooltip
+                                  content={task.title}
+                                  contentClassName="max-w-[70vw] whitespace-normal break-words"
                                 >
-                                  <HighlightText text={task.title} query={searchQuery} />
-                                </button>
-                              </AppTooltip>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      onViewTask(task)
+                                    }}
+                                    className="max-w-full cursor-pointer truncate text-left text-[13px] font-medium hover:text-primary hover:underline sm:text-[14px]"
+                                  >
+                                    <HighlightText text={task.title} query={searchQuery} />
+                                  </button>
+                                </AppTooltip>
+                                {isTaskExpanded && (
+                                  <span className="shrink-0 opacity-70 transition-opacity hover:opacity-100">
+                                    <CopyLinkButton url={task.title} label="title" />
+                                  </span>
+                                )}
+                              </div>
                               <span className="shrink-0 sm:hidden">
                                 <TaskStatusMenu
                                   task={task}
@@ -1107,7 +1124,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                     : 'grid-rows-[0fr] opacity-0',
                                 )}
                               >
-                                <div className="overflow-hidden">
+                                <div className="overflow-hidden" onClick={(e) => e.stopPropagation()}>
                                   <div className="space-y-1.5 pt-1.5 pl-7">
                                     {task.comments && (
                                       <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
@@ -1223,7 +1240,10 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                               </span>
                             </div>
                             <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
-                            <div className="flex items-center gap-0.5">
+                            <div
+                              className="flex items-center gap-0.5"
+                              onClick={(e) => e.stopPropagation()}
+                            >
                               <AppTooltip content="View details">
                                 <Button
                                   type="button"
