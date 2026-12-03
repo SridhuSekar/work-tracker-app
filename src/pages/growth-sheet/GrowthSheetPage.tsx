@@ -9,6 +9,7 @@ import {
 } from 'date-fns'
 import {
   AlertCircle,
+  Check,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -36,6 +37,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -273,11 +280,13 @@ export default function GrowthSheetPage() {
 
   const setDateAttendanceRef = useRef(setDateAttendance)
   const duplicateTaskRef = useRef(duplicateTask)
+  const editTaskRef = useRef(editTask)
 
   useEffect(() => {
     setDateAttendanceRef.current = setDateAttendance
     duplicateTaskRef.current = duplicateTask
-  }, [setDateAttendance, duplicateTask])
+    editTaskRef.current = editTask
+  }, [setDateAttendance, duplicateTask, editTask])
 
   const handleSetAttendance = useCallback(
     (dateStr: string, status: string, notes?: string | null) => {
@@ -288,6 +297,10 @@ export default function GrowthSheetPage() {
 
   const handleDuplicateTask = useCallback((task: TaskRecord) => {
     void duplicateTaskRef.current(task)
+  }, [])
+
+  const handleUpdateTaskStatus = useCallback((taskId: string, status: string) => {
+    void editTaskRef.current(taskId, { status })
   }, [])
 
   const handleFormSubmit = async (input: TaskInput, files: File[]) => {
@@ -589,6 +602,7 @@ export default function GrowthSheetPage() {
           searchQuery={deferredSearchQuery}
           plainCommentsByTaskId={plainCommentsByTaskId}
           attendanceOptions={attendanceOptions}
+          taskStatusOptions={taskStatusOptions}
           getOptionColor={getOptionColor}
           todayRowRef={todayRowRef}
           onToggleDayCollapse={toggleDayCollapse}
@@ -597,6 +611,7 @@ export default function GrowthSheetPage() {
           onViewTask={setViewingTask}
           onEditTask={openEditTask}
           onDuplicateTask={handleDuplicateTask}
+          onUpdateTaskStatus={handleUpdateTaskStatus}
           onDeleteTask={setDeletingTask}
         />
       )}
@@ -659,6 +674,7 @@ interface GrowthSheetDayListProps {
   searchQuery: string
   plainCommentsByTaskId: Map<string, string>
   attendanceOptions: DropdownOption[]
+  taskStatusOptions: DropdownOption[]
   getOptionColor: (category: DropdownCategory, label: string) => string
   todayRowRef: React.RefObject<HTMLDivElement | null>
   onToggleDayCollapse: (dateStr: string) => void
@@ -667,7 +683,68 @@ interface GrowthSheetDayListProps {
   onViewTask: (task: TaskRecord) => void
   onEditTask: (task: TaskRecord) => void
   onDuplicateTask: (task: TaskRecord) => void
+  onUpdateTaskStatus: (taskId: string, status: string) => void
   onDeleteTask: (task: TaskRecord) => void
+}
+
+function TaskStatusMenu({
+  task,
+  statusColor,
+  taskStatusOptions,
+  onUpdateTaskStatus,
+}: {
+  task: TaskRecord
+  statusColor: string
+  taskStatusOptions: DropdownOption[]
+  onUpdateTaskStatus: (taskId: string, status: string) => void
+}) {
+  if (taskStatusOptions.length === 0) {
+    return <StatusPill label={task.status} color={statusColor} />
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          onClick={(e) => e.stopPropagation()}
+          title="Click to change status"
+          className="inline-flex cursor-pointer items-center justify-center rounded-full transition-transform active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label={`Change status (${task.status})`}
+        >
+          <StatusPill
+            label={task.status}
+            color={statusColor}
+            showChevron
+            className="cursor-pointer transition-all hover:brightness-110 hover:ring-2 hover:ring-primary/30"
+          />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        {taskStatusOptions.map((opt) => {
+          const isCurrent = opt.label === task.status
+          return (
+            <DropdownMenuItem
+              key={opt.id}
+              onClick={() => {
+                if (!isCurrent) onUpdateTaskStatus(task.id, opt.label)
+              }}
+              className="flex items-center justify-between gap-2 text-xs"
+            >
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: opt.color }}
+                />
+                <span>{opt.label}</span>
+              </span>
+              {isCurrent && <Check className="h-3.5 w-3.5 text-primary" />}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 const GrowthSheetDayList = memo(function GrowthSheetDayList({
@@ -679,6 +756,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
   searchQuery,
   plainCommentsByTaskId,
   attendanceOptions,
+  taskStatusOptions,
   getOptionColor,
   todayRowRef,
   onToggleDayCollapse,
@@ -687,6 +765,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
   onViewTask,
   onEditTask,
   onDuplicateTask,
+  onUpdateTaskStatus,
   onDeleteTask,
 }: GrowthSheetDayListProps) {
   const [expandedTasks, setExpandedTasks] = useState<Record<string, boolean>>({})
@@ -1010,7 +1089,12 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                 </button>
                               </AppTooltip>
                               <span className="shrink-0 sm:hidden">
-                                <StatusPill label={task.status} color={statusColor} />
+                                <TaskStatusMenu
+                                  task={task}
+                                  statusColor={statusColor}
+                                  taskStatusOptions={taskStatusOptions}
+                                  onUpdateTaskStatus={onUpdateTaskStatus}
+                                />
                               </span>
                             </div>
 
@@ -1130,7 +1214,12 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                 </Badge>
                               ))}
                               <span className="hidden sm:inline-flex">
-                                <StatusPill label={task.status} color={statusColor} />
+                                <TaskStatusMenu
+                                  task={task}
+                                  statusColor={statusColor}
+                                  taskStatusOptions={taskStatusOptions}
+                                  onUpdateTaskStatus={onUpdateTaskStatus}
+                                />
                               </span>
                             </div>
                             <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
