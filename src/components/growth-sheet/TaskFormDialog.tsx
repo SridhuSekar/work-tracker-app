@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ImagePlus, Loader2, X } from 'lucide-react'
+import { ImagePlus, Loader2, Plus, X } from 'lucide-react'
 import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { RichTextEditor } from '@/components/growth-sheet/RichTextEditor'
 import { TaskAttachmentsSection } from '@/components/growth-sheet/TaskAttachmentsSection'
@@ -31,6 +31,7 @@ import {
 } from '@/services/tasks/tasksService'
 import type { DropdownOption, TaskRecord } from '@/types/database'
 import { cn } from '@/utils/cn'
+import { getTaskPrUrls, normalizePrUrlList } from '@/utils/prUrls'
 
 interface PendingImage {
   id: string
@@ -121,8 +122,14 @@ function TaskFormContent({
   const [labels, setLabels] = useState<string[]>(() =>
     task ? (task.labels ?? []) : getDefaultTaskLabels(),
   )
-  const [frontendPrUrl, setFrontendPrUrl] = useState(task?.frontend_pr_url ?? '')
-  const [backendPrUrl, setBackendPrUrl] = useState(task?.backend_pr_url ?? '')
+  const [frontendPrUrls, setFrontendPrUrls] = useState<string[]>(() => {
+    const existing = task ? getTaskPrUrls(task, 'frontend') : []
+    return existing.length > 0 ? existing : ['']
+  })
+  const [backendPrUrls, setBackendPrUrls] = useState<string[]>(() => {
+    const existing = task ? getTaskPrUrls(task, 'backend') : []
+    return existing.length > 0 ? existing : ['']
+  })
   const [description, setDescription] = useState(task?.description ?? '')
   const [comments, setComments] = useState(task?.comments ?? '')
   const [pendingImages, setPendingImages] = useState<PendingImage[]>([])
@@ -200,18 +207,22 @@ function TaskFormContent({
       setFormError('Ticket URL must start with http:// or https://')
       return
     }
-    if (frontendPrUrl.trim() && !/^https?:\/\//i.test(frontendPrUrl.trim())) {
-      setFormError('Frontend PR URL must start with http:// or https://')
+    const cleanFrontendPrs = normalizePrUrlList(frontendPrUrls)
+    const cleanBackendPrs = normalizePrUrlList(backendPrUrls)
+
+    if (cleanFrontendPrs.some((url) => !/^https?:\/\//i.test(url))) {
+      setFormError('Every Frontend PR URL must start with http:// or https://')
       return
     }
-    if (backendPrUrl.trim() && !/^https?:\/\//i.test(backendPrUrl.trim())) {
-      setFormError('Backend PR URL must start with http:// or https://')
+    if (cleanBackendPrs.some((url) => !/^https?:\/\//i.test(url))) {
+      setFormError('Every Backend PR URL must start with http:// or https://')
       return
     }
 
     setFormError(null)
     setSubmitting(true)
     try {
+
       await onSubmit(
         {
           task_date: taskDate,
@@ -222,8 +233,10 @@ function TaskFormContent({
           project_name: projectName.trim() || null,
           ticket_url: ticketUrl.trim() || null,
           labels,
-          frontend_pr_url: frontendPrUrl.trim() || null,
-          backend_pr_url: backendPrUrl.trim() || null,
+          frontend_pr_url: cleanFrontendPrs[0] ?? null,
+          backend_pr_url: cleanBackendPrs[0] ?? null,
+          frontend_pr_urls: cleanFrontendPrs,
+          backend_pr_urls: cleanBackendPrs,
           description: description.trim() || null,
           comments: comments.trim() || null,
         },
@@ -415,24 +428,69 @@ function TaskFormContent({
           <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
             <p className="text-xs font-medium text-muted-foreground">PR Links</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Frontend PR Link</label>
-                <Input
-                  type="url"
-                  placeholder="https://... (GitHub, GitLab, Bitbucket, etc.)"
-                  value={frontendPrUrl}
-                  onChange={(e) => setFrontendPrUrl(e.target.value)}
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Backend PR Link</label>
-                <Input
-                  type="url"
-                  placeholder="https://... (GitHub, GitLab, Bitbucket, etc.)"
-                  value={backendPrUrl}
-                  onChange={(e) => setBackendPrUrl(e.target.value)}
-                />
-              </div>
+              {(
+                [
+                  {
+                    label: 'Frontend PR Links',
+                    urls: frontendPrUrls,
+                    setUrls: setFrontendPrUrls,
+                  },
+                  {
+                    label: 'Backend PR Links',
+                    urls: backendPrUrls,
+                    setUrls: setBackendPrUrls,
+                  },
+                ] as const
+              ).map((section) => (
+                <div key={section.label} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs text-muted-foreground">{section.label}</label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 px-2 text-[11px]"
+                      onClick={() => section.setUrls((prev) => [...prev, ''])}
+                    >
+                      <Plus className="mr-1 h-3 w-3" />
+                      Add PR
+                    </Button>
+                  </div>
+                  <div className="space-y-1.5">
+                    {section.urls.map((url, idx) => (
+                      <div key={idx} className="flex items-center gap-1.5">
+                        <Input
+                          type="url"
+                          placeholder="https://... (GitHub, GitLab, Bitbucket, etc.)"
+                          value={url}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            section.setUrls((prev) =>
+                              prev.map((item, i) => (i === idx ? val : item)),
+                            )
+                          }}
+                        />
+                        {(section.urls.length > 1 || url.trim() !== '') && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                            aria-label={`Remove PR ${idx + 1}`}
+                            onClick={() =>
+                              section.setUrls((prev) =>
+                                prev.length > 1 ? prev.filter((_, i) => i !== idx) : [''],
+                              )
+                            }
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 

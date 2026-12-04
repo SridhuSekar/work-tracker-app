@@ -58,6 +58,7 @@ import { useGrowthSheet } from '@/hooks/useGrowthSheet'
 import { TASK_LABEL_OPTIONS, type TaskInput } from '@/services/tasks/tasksService'
 import type { AttendanceRecord, DropdownCategory, DropdownOption, TaskRecord } from '@/types/database'
 import { cn } from '@/utils/cn'
+import { getTaskPrUrls } from '@/utils/prUrls'
 import { htmlToPlainText } from '@/utils/richText'
 
 const CLEAR_ATTENDANCE_VALUE = '__clear__'
@@ -999,11 +1000,13 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                   <div className="divide-y border-t">
                     {dayTasks.map((task) => {
                       const statusColor = getOptionColor('task_status', task.status)
+                      const frontendPrs = getTaskPrUrls(task, 'frontend')
+                      const backendPrs = getTaskPrUrls(task, 'backend')
                       const hasDetails = Boolean(
                         task.comments ||
                         task.ticket_url ||
-                        task.frontend_pr_url ||
-                        task.backend_pr_url,
+                        frontendPrs.length > 0 ||
+                        backendPrs.length > 0,
                       )
                       const isTaskExpanded = Boolean(expandedTasks[task.id])
 
@@ -1136,8 +1139,8 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                     )}
 
                                     {(task.ticket_url ||
-                                      task.frontend_pr_url ||
-                                      task.backend_pr_url) && (
+                                      frontendPrs.length > 0 ||
+                                      backendPrs.length > 0) && (
                                         <div className="flex flex-wrap items-center gap-3">
                                           {task.ticket_url && (
                                             <span className="inline-flex items-center gap-1">
@@ -1156,40 +1159,58 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                               />
                                             </span>
                                           )}
-                                          {task.frontend_pr_url && (
-                                            <span className="inline-flex items-center gap-1">
-                                              <a
-                                                href={task.frontend_pr_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
+                                          {frontendPrs.map((prUrl, idx) => {
+                                            const prLabel =
+                                              frontendPrs.length > 1
+                                                ? `Frontend PR #${idx + 1}`
+                                                : 'Frontend PR'
+                                            return (
+                                              <span
+                                                key={`fe-${prUrl}-${idx}`}
+                                                className="inline-flex items-center gap-1"
                                               >
-                                                <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                                <span>Frontend PR</span>
-                                              </a>
-                                              <CopyLinkButton
-                                                url={task.frontend_pr_url}
-                                                label="Frontend PR link"
-                                              />
-                                            </span>
-                                          )}
-                                          {task.backend_pr_url && (
-                                            <span className="inline-flex items-center gap-1">
-                                              <a
-                                                href={task.backend_pr_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
+                                                <a
+                                                  href={prUrl}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
+                                                >
+                                                  <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                                  <span>{prLabel}</span>
+                                                </a>
+                                                <CopyLinkButton
+                                                  url={prUrl}
+                                                  label={`${prLabel} link`}
+                                                />
+                                              </span>
+                                            )
+                                          })}
+                                          {backendPrs.map((prUrl, idx) => {
+                                            const prLabel =
+                                              backendPrs.length > 1
+                                                ? `Backend PR #${idx + 1}`
+                                                : 'Backend PR'
+                                            return (
+                                              <span
+                                                key={`be-${prUrl}-${idx}`}
+                                                className="inline-flex items-center gap-1"
                                               >
-                                                <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                                <span>Backend PR</span>
-                                              </a>
-                                              <CopyLinkButton
-                                                url={task.backend_pr_url}
-                                                label="Backend PR link"
-                                              />
-                                            </span>
-                                          )}
+                                                <a
+                                                  href={prUrl}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
+                                                >
+                                                  <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                                  <span>{prLabel}</span>
+                                                </a>
+                                                <CopyLinkButton
+                                                  url={prUrl}
+                                                  label={`${prLabel} link`}
+                                                />
+                                              </span>
+                                            )
+                                          })}
                                         </div>
                                       )}
                                   </div>

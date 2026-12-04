@@ -225,6 +225,8 @@ export function useGrowthSheet(
       labels: task.labels ?? [],
       frontend_pr_url: task.frontend_pr_url,
       backend_pr_url: task.backend_pr_url,
+      frontend_pr_urls: task.frontend_pr_urls,
+      backend_pr_urls: task.backend_pr_urls,
       status: task.status,
       comments: task.comments,
     })

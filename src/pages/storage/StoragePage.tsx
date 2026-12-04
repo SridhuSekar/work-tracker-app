@@ -69,8 +69,12 @@ function estimateTaskContentBytes(task: TaskRecord): number {
     task.description ?? '',
     task.comments ?? '',
     task.ticket_url ?? '',
-    task.frontend_pr_url ?? '',
-    task.backend_pr_url ?? '',
+    ...(task.frontend_pr_urls && task.frontend_pr_urls.length > 0
+      ? task.frontend_pr_urls
+      : [task.frontend_pr_url ?? '']),
+    ...(task.backend_pr_urls && task.backend_pr_urls.length > 0
+      ? task.backend_pr_urls
+      : [task.backend_pr_url ?? '']),
   ].join('')
   return new Blob([text]).size
 }

@@ -109,6 +109,8 @@ create table if not exists public.tasks (
   labels text[] not null default '{}',
   frontend_pr_url text,
   backend_pr_url text,
+  frontend_pr_urls text[] not null default '{}',
+  backend_pr_urls text[] not null default '{}',
   status text not null check (length(trim(status)) > 0),
   comments text,
   created_at timestamptz not null default now(),
@@ -120,7 +122,21 @@ alter table public.tasks
   add column if not exists project_name text,
   add column if not exists labels text[] not null default '{}',
   add column if not exists frontend_pr_url text,
-  add column if not exists backend_pr_url text;
+  add column if not exists backend_pr_url text,
+  add column if not exists frontend_pr_urls text[] not null default '{}',
+  add column if not exists backend_pr_urls text[] not null default '{}';
+
+update public.tasks
+set frontend_pr_urls = array[frontend_pr_url]
+where frontend_pr_url is not null
+  and trim(frontend_pr_url) <> ''
+  and coalesce(array_length(frontend_pr_urls, 1), 0) = 0;
+
+update public.tasks
+set backend_pr_urls = array[backend_pr_url]
+where backend_pr_url is not null
+  and trim(backend_pr_url) <> ''
+  and coalesce(array_length(backend_pr_urls, 1), 0) = 0;
 
 create index if not exists idx_tasks_user_date
   on public.tasks(user_id, task_date);

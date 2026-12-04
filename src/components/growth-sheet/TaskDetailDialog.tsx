@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import type { TaskRecord } from '@/types/database'
 import { cn } from '@/utils/cn'
+import { getTaskPrUrls } from '@/utils/prUrls'
 
 interface TaskDetailDialogProps {
   open: boolean
@@ -42,6 +43,9 @@ export function TaskDetailDialog({
   onDelete,
 }: TaskDetailDialogProps) {
   if (!task) return null
+
+  const frontendPrs = getTaskPrUrls(task, 'frontend')
+  const backendPrs = getTaskPrUrls(task, 'backend')
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -105,45 +109,65 @@ export function TaskDetailDialog({
             </div>
           )}
 
-          {(task.frontend_pr_url || task.backend_pr_url) && (
+          {(frontendPrs.length > 0 || backendPrs.length > 0) && (
             <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                 <GitPullRequest className="h-3.5 w-3.5" />
                 <span>PR Links</span>
               </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {task.frontend_pr_url && (
-                  <div>
-                    <div className="flex items-center gap-1">
-                      <p className="text-[11px] font-medium text-muted-foreground">Frontend PR</p>
-                      <CopyLinkButton url={task.frontend_pr_url} label="Frontend PR link" />
-                    </div>
-                    <a
-                      href={task.frontend_pr_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 break-all text-xs text-primary hover:underline"
-                    >
-                      <span>{task.frontend_pr_url}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0" />
-                    </a>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {frontendPrs.length > 0 && (
+                  <div className="space-y-2">
+                    {frontendPrs.map((prUrl, idx) => {
+                      const prLabel =
+                        frontendPrs.length > 1 ? `Frontend PR #${idx + 1}` : 'Frontend PR'
+                      return (
+                        <div key={`${prUrl}-${idx}`}>
+                          <div className="flex items-center gap-1">
+                            <p className="text-[11px] font-medium text-muted-foreground">
+                              {prLabel}
+                            </p>
+                            <CopyLinkButton url={prUrl} label={`${prLabel} link`} />
+                          </div>
+                          <a
+                            href={prUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 break-all text-xs text-primary hover:underline"
+                          >
+                            <span>{prUrl}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
-                {task.backend_pr_url && (
-                  <div>
-                    <div className="flex items-center gap-1">
-                      <p className="text-[11px] font-medium text-muted-foreground">Backend PR</p>
-                      <CopyLinkButton url={task.backend_pr_url} label="Backend PR link" />
-                    </div>
-                    <a
-                      href={task.backend_pr_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 break-all text-xs text-primary hover:underline"
-                    >
-                      <span>{task.backend_pr_url}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0" />
-                    </a>
+                {backendPrs.length > 0 && (
+                  <div className="space-y-2">
+                    {backendPrs.map((prUrl, idx) => {
+                      const prLabel =
+                        backendPrs.length > 1 ? `Backend PR #${idx + 1}` : 'Backend PR'
+                      return (
+                        <div key={`${prUrl}-${idx}`}>
+                          <div className="flex items-center gap-1">
+                            <p className="text-[11px] font-medium text-muted-foreground">
+                              {prLabel}
+                            </p>
+                            <CopyLinkButton url={prUrl} label={`${prLabel} link`} />
+                          </div>
+                          <a
+                            href={prUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 break-all text-xs text-primary hover:underline"
+                          >
+                            <span>{prUrl}</span>
+                            <ExternalLink className="h-3 w-3 shrink-0" />
+                          </a>
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </div>

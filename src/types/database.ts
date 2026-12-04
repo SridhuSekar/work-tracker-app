@@ -83,6 +83,8 @@ export interface TaskRecord {
   labels: string[]
   frontend_pr_url: string | null
   backend_pr_url: string | null
+  frontend_pr_urls?: string[]
+  backend_pr_urls?: string[]
   status: string
   comments: string | null
   created_at: string

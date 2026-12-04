@@ -79,8 +79,14 @@ export function exportReportToExcel(payload: ExportPayload) {
     'Action Item': task.title,
     Status: task.status,
     'Ticket Link': task.ticket_url ?? '-',
-    'Frontend PR': task.frontend_pr_url ?? '-',
-    'Backend PR': task.backend_pr_url ?? '-',
+    'Frontend PR':
+      (task.frontend_pr_urls && task.frontend_pr_urls.length > 0
+        ? task.frontend_pr_urls.join(', ')
+        : task.frontend_pr_url) ?? '-',
+    'Backend PR':
+      (task.backend_pr_urls && task.backend_pr_urls.length > 0
+        ? task.backend_pr_urls.join(', ')
+        : task.backend_pr_url) ?? '-',
       Description: htmlToPlainText(task.description ?? ''),
       Comments: htmlToPlainText(task.comments ?? ''),
     }

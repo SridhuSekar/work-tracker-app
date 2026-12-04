@@ -1,6 +1,7 @@
 import { supabase } from '@/config/supabase'
 import { cleanupTaskStorageObjects } from '@/services/attachments/attachmentsService'
 import type { TaskRecord } from '@/types/database'
+import { normalizePrUrlList } from '@/utils/prUrls'
 import { compactRichText } from '@/utils/richText'
 
 export const TASK_LABEL_OPTIONS = ['Frontend', 'Backend'] as const
@@ -51,6 +52,8 @@ export interface TaskInput {
   labels?: string[]
   frontend_pr_url?: string | null
   backend_pr_url?: string | null
+  frontend_pr_urls?: string[]
+  backend_pr_urls?: string[]
   status: string
   comments?: string | null
 }
@@ -74,6 +77,9 @@ export async function fetchMonthlyTasks(
 }
 
 export async function createTask(userId: string, input: TaskInput): Promise<TaskRecord> {
+  const frontendPrUrls = normalizePrUrlList(input.frontend_pr_urls, input.frontend_pr_url)
+  const backendPrUrls = normalizePrUrlList(input.backend_pr_urls, input.backend_pr_url)
+
   const { data, error } = await supabase
     .from('tasks')
     .insert({
@@ -86,8 +92,10 @@ export async function createTask(userId: string, input: TaskInput): Promise<Task
       task_type: input.task_type?.trim() || null,
       project_name: input.project_name?.trim() || null,
       labels: input.labels ?? [],
-      frontend_pr_url: input.frontend_pr_url?.trim() || null,
-      backend_pr_url: input.backend_pr_url?.trim() || null,
+      frontend_pr_url: frontendPrUrls[0] ?? null,
+      backend_pr_url: backendPrUrls[0] ?? null,
+      frontend_pr_urls: frontendPrUrls,
+      backend_pr_urls: backendPrUrls,
       status: input.status,
       comments: compactRichText(input.comments),
     })
@@ -112,10 +120,16 @@ export async function updateTask(
   if (input.task_type !== undefined) updates.task_type = input.task_type?.trim() || null
   if (input.project_name !== undefined) updates.project_name = input.project_name?.trim() || null
   if (input.labels !== undefined) updates.labels = input.labels
-  if (input.frontend_pr_url !== undefined)
-    updates.frontend_pr_url = input.frontend_pr_url?.trim() || null
-  if (input.backend_pr_url !== undefined)
-    updates.backend_pr_url = input.backend_pr_url?.trim() || null
+  if (input.frontend_pr_urls !== undefined || input.frontend_pr_url !== undefined) {
+    const frontendPrUrls = normalizePrUrlList(input.frontend_pr_urls, input.frontend_pr_url)
+    updates.frontend_pr_urls = frontendPrUrls
+    updates.frontend_pr_url = frontendPrUrls[0] ?? null
+  }
+  if (input.backend_pr_urls !== undefined || input.backend_pr_url !== undefined) {
+    const backendPrUrls = normalizePrUrlList(input.backend_pr_urls, input.backend_pr_url)
+    updates.backend_pr_urls = backendPrUrls
+    updates.backend_pr_url = backendPrUrls[0] ?? null
+  }
   if (input.status !== undefined) updates.status = input.status
   if (input.comments !== undefined) updates.comments = compactRichText(input.comments)
 
