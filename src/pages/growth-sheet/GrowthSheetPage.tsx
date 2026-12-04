@@ -1144,15 +1144,20 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                         <div className="flex flex-wrap items-center gap-3">
                                           {task.ticket_url && (
                                             <span className="inline-flex items-center gap-1">
-                                              <a
-                                                href={task.ticket_url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
+                                              <AppTooltip
+                                                content={task.ticket_url}
+                                                contentClassName="max-w-[70vw] whitespace-normal break-all"
                                               >
-                                                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                                                <span>Ticket Link</span>
-                                              </a>
+                                                <a
+                                                  href={task.ticket_url}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                  className="inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
+                                                >
+                                                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                                                  <span>Ticket Link</span>
+                                                </a>
+                                              </AppTooltip>
                                               <CopyLinkButton
                                                 url={task.ticket_url}
                                                 label="Ticket link"
@@ -1169,15 +1174,20 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                                 key={`fe-${prUrl}-${idx}`}
                                                 className="inline-flex items-center gap-1"
                                               >
-                                                <a
-                                                  href={prUrl}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
+                                                <AppTooltip
+                                                  content={prUrl}
+                                                  contentClassName="max-w-[70vw] whitespace-normal break-all"
                                                 >
-                                                  <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                                  <span>{prLabel}</span>
-                                                </a>
+                                                  <a
+                                                    href={prUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-[13px] text-blue-600 hover:underline dark:text-blue-400"
+                                                  >
+                                                    <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                                    <span>{prLabel}</span>
+                                                  </a>
+                                                </AppTooltip>
                                                 <CopyLinkButton
                                                   url={prUrl}
                                                   label={`${prLabel} link`}
@@ -1195,15 +1205,20 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                                 key={`be-${prUrl}-${idx}`}
                                                 className="inline-flex items-center gap-1"
                                               >
-                                                <a
-                                                  href={prUrl}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                  className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
+                                                <AppTooltip
+                                                  content={prUrl}
+                                                  contentClassName="max-w-[70vw] whitespace-normal break-all"
                                                 >
-                                                  <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
-                                                  <span>{prLabel}</span>
-                                                </a>
+                                                  <a
+                                                    href={prUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-[13px] text-emerald-600 hover:underline dark:text-emerald-400"
+                                                  >
+                                                    <GitPullRequest className="h-3.5 w-3.5 shrink-0" />
+                                                    <span>{prLabel}</span>
+                                                  </a>
+                                                </AppTooltip>
                                                 <CopyLinkButton
                                                   url={prUrl}
                                                   label={`${prLabel} link`}
