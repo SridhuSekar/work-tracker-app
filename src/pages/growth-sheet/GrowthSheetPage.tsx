@@ -304,6 +304,10 @@ export default function GrowthSheetPage() {
     void editTaskRef.current(taskId, { status })
   }, [])
 
+  const handleUpdateTaskProject = useCallback((taskId: string, projectName: string | null) => {
+    void editTaskRef.current(taskId, { project_name: projectName })
+  }, [])
+
   const handleFormSubmit = async (input: TaskInput, files: File[]) => {
     if (editingTask) {
       await editTask(editingTask.id, input, files)
@@ -604,6 +608,7 @@ export default function GrowthSheetPage() {
           plainCommentsByTaskId={plainCommentsByTaskId}
           attendanceOptions={attendanceOptions}
           taskStatusOptions={taskStatusOptions}
+          projectOptions={projectOptions}
           getOptionColor={getOptionColor}
           todayRowRef={todayRowRef}
           onToggleDayCollapse={toggleDayCollapse}
@@ -613,6 +618,7 @@ export default function GrowthSheetPage() {
           onEditTask={openEditTask}
           onDuplicateTask={handleDuplicateTask}
           onUpdateTaskStatus={handleUpdateTaskStatus}
+          onUpdateTaskProject={handleUpdateTaskProject}
           onDeleteTask={setDeletingTask}
         />
       )}
@@ -676,6 +682,7 @@ interface GrowthSheetDayListProps {
   plainCommentsByTaskId: Map<string, string>
   attendanceOptions: DropdownOption[]
   taskStatusOptions: DropdownOption[]
+  projectOptions: DropdownOption[]
   getOptionColor: (category: DropdownCategory, label: string) => string
   todayRowRef: React.RefObject<HTMLDivElement | null>
   onToggleDayCollapse: (dateStr: string) => void
@@ -685,6 +692,7 @@ interface GrowthSheetDayListProps {
   onEditTask: (task: TaskRecord) => void
   onDuplicateTask: (task: TaskRecord) => void
   onUpdateTaskStatus: (taskId: string, status: string) => void
+  onUpdateTaskProject: (taskId: string, projectName: string | null) => void
   onDeleteTask: (task: TaskRecord) => void
 }
 
@@ -705,22 +713,23 @@ function TaskStatusMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          onClick={(e) => e.stopPropagation()}
-          title="Click to change status"
-          className="inline-flex cursor-pointer items-center justify-center rounded-full transition-transform active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Change status (${task.status})`}
-        >
-          <StatusPill
-            label={task.status}
-            color={statusColor}
-            showChevron
-            className="cursor-pointer transition-all hover:brightness-110 hover:ring-2 hover:ring-primary/30"
-          />
-        </button>
-      </DropdownMenuTrigger>
+      <AppTooltip content="Click to change status">
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex cursor-pointer items-center justify-center rounded-full transition-transform active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`Change status (${task.status})`}
+          >
+            <StatusPill
+              label={task.status}
+              color={statusColor}
+              showChevron
+              className="cursor-pointer transition-all hover:brightness-110 hover:ring-2 hover:ring-primary/30"
+            />
+          </button>
+        </DropdownMenuTrigger>
+      </AppTooltip>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         {taskStatusOptions.map((opt) => {
           const isCurrent = opt.label === task.status
@@ -748,6 +757,68 @@ function TaskStatusMenu({
   )
 }
 
+function TaskProjectMenu({
+  task,
+  projectColor,
+  projectOptions,
+  onUpdateTaskProject,
+}: {
+  task: TaskRecord
+  projectColor: string
+  projectOptions: DropdownOption[]
+  onUpdateTaskProject: (taskId: string, projectName: string | null) => void
+}) {
+  if (!task.project_name) return null
+
+  if (projectOptions.length === 0) {
+    return (
+      <span className="hidden max-w-[140px] shrink-0 items-center gap-1.5 rounded-md border bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground sm:inline-flex">
+        <ProjectIcon color={projectColor} className="h-3.5 w-3.5 shrink-0" />
+        <span className="truncate">{task.project_name}</span>
+      </span>
+    )
+  }
+
+  return (
+    <DropdownMenu>
+      <AppTooltip content={`${task.project_name} (Click to change project)`}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            onClick={(e) => e.stopPropagation()}
+            className="hidden max-w-[155px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex"
+            aria-label={`Change project (${task.project_name})`}
+          >
+            <ProjectIcon color={projectColor} className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{task.project_name}</span>
+            <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+          </button>
+        </DropdownMenuTrigger>
+      </AppTooltip>
+      <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
+        {projectOptions.map((opt) => {
+          const isCurrent = opt.label === task.project_name
+          return (
+            <DropdownMenuItem
+              key={opt.id}
+              onClick={() => {
+                if (!isCurrent) onUpdateTaskProject(task.id, opt.label)
+              }}
+              className="flex items-center justify-between gap-2 text-xs"
+            >
+              <span className="inline-flex items-center gap-2">
+                <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
+                <span>{opt.label}</span>
+              </span>
+              {isCurrent && <Check className="h-3.5 w-3.5 text-primary" />}
+            </DropdownMenuItem>
+          )
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 const GrowthSheetDayList = memo(function GrowthSheetDayList({
   visibleDays,
   filteredTasksByDate,
@@ -758,6 +829,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
   plainCommentsByTaskId,
   attendanceOptions,
   taskStatusOptions,
+  projectOptions,
   getOptionColor,
   todayRowRef,
   onToggleDayCollapse,
@@ -767,6 +839,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
   onEditTask,
   onDuplicateTask,
   onUpdateTaskStatus,
+  onUpdateTaskProject,
   onDeleteTask,
 }: GrowthSheetDayListProps) {
   const [expandedTasks, setExpandedTasks] = useState<Record<string, boolean>>({})
@@ -1051,15 +1124,12 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                 </button>
                               </AppTooltip>
                               {task.project_name && (
-                                <AppTooltip content={task.project_name}>
-                                  <span className="hidden max-w-[140px] shrink-0 items-center gap-1.5 rounded-md border bg-background/70 px-2 py-0.5 text-xs font-medium text-foreground sm:inline-flex">
-                                    <ProjectIcon
-                                      color={getOptionColor('project', task.project_name)}
-                                      className="h-3.5 w-3.5 shrink-0"
-                                    />
-                                    <span className="truncate">{task.project_name}</span>
-                                  </span>
-                                </AppTooltip>
+                                <TaskProjectMenu
+                                  task={task}
+                                  projectColor={getOptionColor('project', task.project_name)}
+                                  projectOptions={projectOptions}
+                                  onUpdateTaskProject={onUpdateTaskProject}
+                                />
                               )}
                               {task.task_type && (
                                 <>
