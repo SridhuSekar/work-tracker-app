@@ -25,22 +25,46 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+interface DialogContentProps
+  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  closeOnOutsideClick?: boolean
+}
+
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        'fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-card p-6 text-card-foreground shadow-lg will-change-[transform,opacity]',
-        'data-[state=open]:animate-[dialog-content-in_140ms_cubic-bezier(0.16,1,0.3,1)_forwards]',
-        'data-[state=closed]:animate-[dialog-content-out_120ms_ease-in_forwards]',
-        className,
-      )}
-      {...props}
-    >
+  DialogContentProps
+>(
+  (
+    {
+      className,
+      children,
+      closeOnOutsideClick = false,
+      onPointerDownOutside,
+      onInteractOutside,
+      ...props
+    },
+    ref,
+  ) => (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={ref}
+        onPointerDownOutside={(e) => {
+          if (!closeOnOutsideClick) e.preventDefault()
+          onPointerDownOutside?.(e)
+        }}
+        onInteractOutside={(e) => {
+          if (!closeOnOutsideClick) e.preventDefault()
+          onInteractOutside?.(e)
+        }}
+        className={cn(
+          'fixed left-1/2 top-1/2 z-50 grid max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-card p-6 text-card-foreground shadow-lg will-change-[transform,opacity]',
+          'data-[state=open]:animate-[dialog-content-in_140ms_cubic-bezier(0.16,1,0.3,1)_forwards]',
+          'data-[state=closed]:animate-[dialog-content-out_120ms_ease-in_forwards]',
+          className,
+        )}
+        {...props}
+      >
       {children}
       <DialogPrimitive.Close
         className="absolute right-4 top-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring"
@@ -48,9 +72,10 @@ const DialogContent = React.forwardRef<
       >
         <X className="h-4 w-4" />
       </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
-  </DialogPortal>
-))
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  ),
+)
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
