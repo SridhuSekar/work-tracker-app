@@ -1,5 +1,6 @@
 import { eachDayOfInterval, endOfMonth, format, isWeekend, startOfMonth } from 'date-fns'
 import type { AttendanceRecord, DropdownOption, TaskRecord } from '@/types/database'
+import { getTaskPrUrls } from '@/utils/prUrls'
 
 export interface DashboardSummary {
   totalWorkingDays: number
@@ -40,6 +41,30 @@ export interface TicketSummaryRow {
   total: number
   completed: number
   latestTitle: string
+}
+
+export interface UniqueTicketReportRow {
+  key: string
+  ticketId: string
+  title: string
+  taskType: string
+  projectName: string | null
+  status: string
+  daysWorked: number
+  firstDate: string
+  latestDate: string
+  labels: string[]
+  ticketUrl: string | null
+  frontendPrUrls: string[]
+  backendPrUrls: string[]
+  latestComments: string | null
+}
+
+export interface TicketTypeGroup {
+  type: string
+  color: string
+  completedCount: number
+  tickets: UniqueTicketReportRow[]
 }
 
 function computeSummaryForDays(
@@ -122,6 +147,21 @@ export function computeDashboardSummary(
 ): DashboardSummary {
   const base = new Date(year, month, 1)
   const days = eachDayOfInterval({ start: startOfMonth(base), end: endOfMonth(base) })
+  return computeSummaryForDays(days, attendanceByDate, tasks)
+}
+
+export function computeRangeSummary(
+  startDate: string,
+  endDate: string,
+  attendanceByDate: Map<string, AttendanceRecord>,
+  tasks: TaskRecord[],
+): DashboardSummary {
+  const start = new Date(`${startDate}T00:00:00`)
+  const end = new Date(`${endDate}T00:00:00`)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
+    return computeSummaryForDays([], attendanceByDate, tasks)
+  }
+  const days = eachDayOfInterval({ start, end })
   return computeSummaryForDays(days, attendanceByDate, tasks)
 }
 
@@ -281,4 +321,138 @@ export function buildTicketBreakdown(tasks: TaskRecord[]): TicketSummaryRow[] {
   }
 
   return Array.from(map.values()).sort((a, b) => b.total - a.total)
+}
+
+export function buildUniqueMonthlyTickets(tasks: TaskRecord[]): UniqueTicketReportRow[] {
+  const sorted = [...tasks].sort((a, b) => {
+    const dateCmp = a.task_date.localeCompare(b.task_date)
+    if (dateCmp !== 0) return dateCmp
+    return a.created_at.localeCompare(b.created_at)
+  })
+
+  const map = new Map<
+    string,
+    {
+      row: UniqueTicketReportRow
+      dates: Set<string>
+      labels: Set<string>
+      fePrs: Set<string>
+      bePrs: Set<string>
+    }
+  >()
+
+  for (const task of sorted) {
+    const trimmedId = task.ticket_id?.trim() ?? ''
+    const groupKey = trimmedId ? `ticket:${trimmedId.toLowerCase()}` : `task:${task.id}`
+    const feUrls = getTaskPrUrls(task, 'frontend')
+    const beUrls = getTaskPrUrls(task, 'backend')
+    const existing = map.get(groupKey)
+
+    if (existing) {
+      existing.dates.add(task.task_date)
+      for (const lbl of task.labels ?? []) existing.labels.add(lbl)
+      for (const url of feUrls) existing.fePrs.add(url)
+      for (const url of beUrls) existing.bePrs.add(url)
+
+      existing.row.title = task.title
+      if (task.task_type?.trim()) existing.row.taskType = task.task_type.trim()
+      if (task.project_name?.trim()) existing.row.projectName = task.project_name.trim()
+      existing.row.status = task.status
+      existing.row.latestDate = task.task_date
+      if (task.ticket_url?.trim()) existing.row.ticketUrl = task.ticket_url.trim()
+      if (task.comments?.trim()) existing.row.latestComments = task.comments
+      existing.row.daysWorked = existing.dates.size
+      existing.row.labels = Array.from(existing.labels)
+      existing.row.frontendPrUrls = Array.from(existing.fePrs)
+      existing.row.backendPrUrls = Array.from(existing.bePrs)
+    } else {
+      const dates = new Set<string>([task.task_date])
+      const labels = new Set<string>(task.labels ?? [])
+      const fePrs = new Set<string>(feUrls)
+      const bePrs = new Set<string>(beUrls)
+
+      map.set(groupKey, {
+        dates,
+        labels,
+        fePrs,
+        bePrs,
+        row: {
+          key: groupKey,
+          ticketId: trimmedId || '-',
+          title: task.title,
+          taskType: task.task_type?.trim() || 'Uncategorized',
+          projectName: task.project_name?.trim() || null,
+          status: task.status,
+          daysWorked: 1,
+          firstDate: task.task_date,
+          latestDate: task.task_date,
+          labels: Array.from(labels),
+          ticketUrl: task.ticket_url?.trim() || null,
+          frontendPrUrls: Array.from(fePrs),
+          backendPrUrls: Array.from(bePrs),
+          latestComments: task.comments ?? null,
+        },
+      })
+    }
+  }
+
+  return Array.from(map.values())
+    .map((entry) => entry.row)
+    .sort((a, b) => b.latestDate.localeCompare(a.latestDate))
+}
+
+export function buildUniqueStatusDistribution(
+  uniqueTickets: UniqueTicketReportRow[],
+  options: DropdownOption[],
+): DistributionSlice[] {
+  const counts = new Map<string, number>()
+  for (const ticket of uniqueTickets) {
+    counts.set(ticket.status, (counts.get(ticket.status) ?? 0) + 1)
+  }
+
+  return Array.from(counts.entries()).map(([name, value]) => {
+    const color =
+      options.find((o) => o.label.toLowerCase() === name.toLowerCase())?.color ?? '#64748b'
+    return { name, value, color }
+  })
+}
+
+export function buildTicketsByType(
+  uniqueTickets: UniqueTicketReportRow[],
+  taskTypeOptions: DropdownOption[],
+): TicketTypeGroup[] {
+  const byType = new Map<string, UniqueTicketReportRow[]>()
+  for (const ticket of uniqueTickets) {
+    const list = byType.get(ticket.taskType) ?? []
+    list.push(ticket)
+    byType.set(ticket.taskType, list)
+  }
+
+  const orderedTypes: string[] = []
+  for (const opt of taskTypeOptions) {
+    const match = Array.from(byType.keys()).find(
+      (k) => k.toLowerCase() === opt.label.toLowerCase(),
+    )
+    if (match && !orderedTypes.includes(match)) orderedTypes.push(match)
+  }
+  for (const key of byType.keys()) {
+    if (!orderedTypes.includes(key)) orderedTypes.push(key)
+  }
+
+  return orderedTypes.map((type) => {
+    const tickets = byType.get(type) ?? []
+    const color =
+      taskTypeOptions.find((o) => o.label.toLowerCase() === type.toLowerCase())?.color ?? '#64748b'
+    const completedCount = tickets.filter((t) => {
+      const s = t.status.toLowerCase()
+      return s === 'completed' || s === 'done'
+    }).length
+
+    return {
+      type,
+      color,
+      completedCount,
+      tickets,
+    }
+  })
 }

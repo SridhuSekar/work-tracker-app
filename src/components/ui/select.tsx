@@ -35,7 +35,9 @@ const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        'relative z-50 max-h-72 min-w-[8rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md',
+        'relative z-50 max-h-72 min-w-[8rem] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md will-change-[transform,opacity] origin-[var(--radix-select-content-transform-origin)]',
+        'data-[state=open]:animate-[popover-in_140ms_cubic-bezier(0.16,1,0.3,1)_forwards]',
+        'data-[state=closed]:animate-[popover-out_110ms_ease-in_forwards]',
         position === 'popper' && 'translate-y-1',
         className,
       )}

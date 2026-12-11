@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { format } from 'date-fns'
+import { endOfMonth, format, startOfMonth } from 'date-fns'
 import {
   ChevronDown,
   ChevronLeft,
@@ -10,9 +10,10 @@ import {
   Sun,
   User,
 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { AppLogo } from '@/components/common/AppLogo'
 import { Button } from '@/components/ui/button'
+import { DateRangePicker } from '@/components/ui/date-range-picker'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,13 +37,25 @@ interface HeaderProps {
 }
 
 export function Header({ onMenuClick }: HeaderProps) {
-  const { month, year, setMonthYear, goToPreviousMonth, goToNextMonth } = useMonthContext()
+  const {
+    month,
+    year,
+    setMonthYear,
+    goToPreviousMonth,
+    goToNextMonth,
+    reportStartDate,
+    reportEndDate,
+    setReportDateRange,
+  } = useMonthContext()
   const [monthMenuOpen, setMonthMenuOpen] = useState(false)
   const [pickerYear, setPickerYear] = useState(year)
   const { theme, resolvedBackground, toggleTheme } = useTheme()
   const { user, profile, logout } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isReportsPage = location.pathname === '/reports'
+  const isGrowthSheetPage = location.pathname === '/growth-sheet'
 
   const activeMonthLabel = format(new Date(year, month, 1), 'MMMM yyyy')
   const displayName =
@@ -86,7 +99,19 @@ export function Header({ onMenuClick }: HeaderProps) {
           <AppLogo className="h-7 w-7" />
         </button>
 
-        <div className="flex items-center gap-1 rounded-lg border bg-background px-1.5 py-1">
+        {isReportsPage ? (
+          <DateRangePicker
+            startDate={reportStartDate}
+            endDate={reportEndDate}
+            defaultMonth={month}
+            defaultYear={year}
+            defaultStartDate={format(startOfMonth(new Date(year, month, 1)), 'yyyy-MM-dd')}
+            defaultEndDate={format(endOfMonth(new Date(year, month, 1)), 'yyyy-MM-dd')}
+            onChange={setReportDateRange}
+            className="w-48 sm:w-56"
+          />
+        ) : isGrowthSheetPage ? (
+          <div className="flex items-center gap-1 rounded-lg border bg-background px-1.5 py-1">
           <Button
             variant="ghost"
             size="icon"
@@ -190,7 +215,8 @@ export function Header({ onMenuClick }: HeaderProps) {
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
-        </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-2">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   addMonths,
   eachDayOfInterval,
@@ -20,6 +21,8 @@ interface DateRangePickerProps {
   endDate: string
   defaultMonth: number
   defaultYear: number
+  defaultStartDate?: string
+  defaultEndDate?: string
   onChange: (startDate: string, endDate: string) => void
   className?: string
 }
@@ -35,9 +38,19 @@ export function DateRangePicker({
   endDate,
   defaultMonth,
   defaultYear,
+  defaultStartDate,
+  defaultEndDate,
   onChange,
   className,
 }: DateRangePickerProps) {
+  const showClear =
+    Boolean(startDate || endDate) &&
+    !(
+      defaultStartDate !== undefined &&
+      defaultEndDate !== undefined &&
+      startDate === defaultStartDate &&
+      endDate === defaultEndDate
+    )
   const [open, setOpen] = useState(false)
   const [viewDate, setViewDate] = useState(() => new Date(defaultYear, defaultMonth, 1))
   const [anchorDate, setAnchorDate] = useState<string | null>(null)
@@ -45,19 +58,53 @@ export function DateRangePicker({
   const [isDragging, setIsDragging] = useState(false)
   const didDragRef = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number }>({
+    top: 0,
+    left: 12,
+  })
+
+  const computePopoverPosition = (rect: DOMRect) => {
+    const popoverWidth = Math.min(288, window.innerWidth - 24)
+    const idealLeft = rect.right >= window.innerWidth / 2 ? rect.right - popoverWidth : rect.left
+    const clampedLeft = Math.max(12, Math.min(idealLeft, window.innerWidth - popoverWidth - 12))
+    return {
+      top: rect.bottom + 6,
+      left: clampedLeft,
+    }
+  }
 
   useEffect(() => {
     if (!open) return
+
+    const updatePosition = () => {
+      const rect = containerRef.current?.getBoundingClientRect()
+      if (!rect) return
+      setPopoverPos(computePopoverPosition(rect))
+    }
+
     const handleOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setOpen(false)
         setAnchorDate(null)
         setHoverDate(null)
         setIsDragging(false)
       }
     }
+
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
     document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
+    return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+      document.removeEventListener('mousedown', handleOutside)
+    }
   }, [open])
 
   useEffect(() => {
@@ -138,25 +185,32 @@ export function DateRangePicker({
 
   return (
     <div ref={containerRef} className={cn('relative', className)}>
-      <div className="flex items-center">
+      <div className="relative flex items-center">
         <Button
           type="button"
           variant="outline"
           onClick={() => {
-            if (!open && !startDate) {
-              setViewDate(new Date(defaultYear, defaultMonth, 1))
+            if (!open) {
+              if (!startDate) {
+                setViewDate(new Date(defaultYear, defaultMonth, 1))
+              }
+              const rect = containerRef.current?.getBoundingClientRect()
+              if (rect) {
+                setPopoverPos(computePopoverPosition(rect))
+              }
             }
             setOpen((o) => !o)
           }}
           className={cn(
             'h-8 w-full justify-start gap-1.5 px-2.5 text-left text-xs font-normal',
+            showClear && 'pr-7',
             !startDate && !endDate && 'text-muted-foreground',
           )}
         >
           <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate">{displayLabel}</span>
         </Button>
-        {(startDate || endDate) && (
+        {showClear && (
           <AppTooltip content="Clear date range">
             <button
               type="button"
@@ -166,7 +220,7 @@ export function DateRangePicker({
                 setAnchorDate(null)
                 setHoverDate(null)
               }}
-              className="ml-1 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
               aria-label="Clear date range"
             >
               <X className="h-3.5 w-3.5" />
@@ -175,8 +229,13 @@ export function DateRangePicker({
         )}
       </div>
 
-      {open && (
-        <div className="absolute right-0 top-full z-50 mt-1.5 w-72 max-w-[calc(100vw-1.5rem)] select-none rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg">
+      {open &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            style={{ top: popoverPos.top, left: popoverPos.left }}
+            className="fixed z-[90] w-72 max-w-[calc(100vw-1.5rem)] select-none rounded-xl border bg-popover p-3 text-popover-foreground shadow-lg will-change-[transform,opacity] animate-[popover-in_140ms_cubic-bezier(0.16,1,0.3,1)_forwards]"
+          >
           <div className="mb-2 flex items-center justify-between">
             <Button
               type="button"
@@ -245,8 +304,9 @@ export function DateRangePicker({
           <p className="mt-2 border-t pt-2 text-center text-[11px] text-muted-foreground">
             Click two dates or click &amp; drag to select a range
           </p>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   )
 }

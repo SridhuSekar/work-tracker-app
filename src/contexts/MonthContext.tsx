@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { endOfMonth, format, startOfMonth } from 'date-fns'
 
 interface MonthContextValue {
   month: number // 0-indexed (0 = Jan, 11 = Dec)
@@ -8,6 +9,9 @@ interface MonthContextValue {
   setMonthYear: (month: number, year: number) => void
   goToPreviousMonth: () => void
   goToNextMonth: () => void
+  reportStartDate: string
+  reportEndDate: string
+  setReportDateRange: (startDate: string, endDate: string) => void
 }
 
 const MonthContext = createContext<MonthContextValue | undefined>(undefined)
@@ -22,6 +26,26 @@ export function MonthProvider({ children }: { children: ReactNode }) {
 
   const [month, setMonth] = useState<number>(initialDate.getMonth())
   const [year, setYear] = useState<number>(initialDate.getFullYear())
+  const [reportStartDate, setReportStartDate] = useState<string>(() =>
+    format(startOfMonth(initialDate), 'yyyy-MM-dd'),
+  )
+  const [reportEndDate, setReportEndDate] = useState<string>(() =>
+    format(endOfMonth(initialDate), 'yyyy-MM-dd'),
+  )
+
+  const setReportDateRange = useCallback(
+    (nextStart: string, nextEnd: string) => {
+      if (!nextStart || !nextEnd) {
+        const base = new Date(year, month, 1)
+        setReportStartDate(format(startOfMonth(base), 'yyyy-MM-dd'))
+        setReportEndDate(format(endOfMonth(base), 'yyyy-MM-dd'))
+        return
+      }
+      setReportStartDate(nextStart)
+      setReportEndDate(nextEnd)
+    },
+    [month, year],
+  )
 
   const setMonthYear = (newMonth: number, newYear: number) => {
     setMonth(newMonth)
@@ -56,6 +80,9 @@ export function MonthProvider({ children }: { children: ReactNode }) {
         setMonthYear,
         goToPreviousMonth,
         goToNextMonth,
+        reportStartDate,
+        reportEndDate,
+        setReportDateRange,
       }}
     >
       {children}

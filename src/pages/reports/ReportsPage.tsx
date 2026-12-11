@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { format } from 'date-fns'
-import { AlertCircle, FileSpreadsheet, FileText } from 'lucide-react'
-import { MonthYearSelector } from '@/components/common/MonthYearSelector'
+import { AlertCircle, ExternalLink, FileSpreadsheet, FileText } from 'lucide-react'
+import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { StatusPill } from '@/components/growth-sheet/StatusPill'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -14,18 +15,20 @@ import { useGrowthSheet } from '@/hooks/useGrowthSheet'
 import { exportReportToExcel, exportReportToPdf } from '@/services/reports/exportService'
 import {
   buildAttendanceDistribution,
-  buildTaskStatusDistribution,
-  buildTicketBreakdown,
-  computeDashboardSummary,
+  buildTicketsByType,
+  buildUniqueMonthlyTickets,
+  buildUniqueStatusDistribution,
+  computeRangeSummary,
 } from '@/services/reports/reportUtils'
 
 export default function ReportsPage() {
-  const { month, year } = useMonthContext()
+  const { month, year, reportStartDate: startDate, reportEndDate: endDate } = useMonthContext()
   const { theme, accentColor } = useTheme()
   const { showToast } = useToast()
   const {
     attendanceOptions,
     taskStatusOptions,
+    taskTypeOptions,
     getOptionColor,
     loading: optLoading,
   } = useDropdownOptions()
@@ -35,13 +38,13 @@ export default function ReportsPage() {
     loading: sheetLoading,
     error,
     reload,
-  } = useGrowthSheet(month, year)
+  } = useGrowthSheet(month, year, startDate, endDate)
 
-  const monthLabel = format(new Date(year, month, 1), 'MMMM yyyy')
+  const monthLabel = `${format(new Date(`${startDate}T00:00:00`), 'MMM dd, yyyy')} – ${format(new Date(`${endDate}T00:00:00`), 'MMM dd, yyyy')}`
 
   const summary = useMemo(
-    () => computeDashboardSummary(month, year, attendanceByDate, tasks),
-    [month, year, attendanceByDate, tasks],
+    () => computeRangeSummary(startDate, endDate, attendanceByDate, tasks),
+    [startDate, endDate, attendanceByDate, tasks],
   )
 
   const attendanceSummary = useMemo(
@@ -49,12 +52,17 @@ export default function ReportsPage() {
     [attendanceByDate, attendanceOptions],
   )
 
+  const uniqueTickets = useMemo(() => buildUniqueMonthlyTickets(tasks), [tasks])
+
   const taskStatusSummary = useMemo(
-    () => buildTaskStatusDistribution(tasks, taskStatusOptions),
-    [tasks, taskStatusOptions],
+    () => buildUniqueStatusDistribution(uniqueTickets, taskStatusOptions),
+    [uniqueTickets, taskStatusOptions],
   )
 
-  const ticketBreakdown = useMemo(() => buildTicketBreakdown(tasks), [tasks])
+  const ticketsByType = useMemo(
+    () => buildTicketsByType(uniqueTickets, taskTypeOptions),
+    [uniqueTickets, taskTypeOptions],
+  )
 
   const handleExportExcel = () => {
     try {
@@ -64,6 +72,8 @@ export default function ReportsPage() {
         attendanceSummary,
         attendanceByDate,
         tasks,
+        uniqueTickets,
+        ticketsByType,
       })
       showToast({ title: 'Excel report exported', variant: 'success' })
     } catch (err) {
@@ -80,6 +90,8 @@ export default function ReportsPage() {
         attendanceSummary,
         attendanceByDate,
         tasks,
+        uniqueTickets,
+        ticketsByType,
         theme,
         accentColor,
       })
@@ -103,7 +115,6 @@ export default function ReportsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <MonthYearSelector />
           <Button
             type="button"
             variant="outline"
@@ -173,19 +184,17 @@ export default function ReportsPage() {
               </CardContent>
             </Card>
 
-            {/* Task Status Summary */}
+            {/* Task Status Summary (Unique Tickets) */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Task Status Breakdown</CardTitle>
+                <CardTitle className="text-base">Ticket Status Breakdown</CardTitle>
                 <CardDescription className="text-[13px]">
-                  Total: {summary.totalTasks} | Completed: {summary.completedTasks} | In Progress:{' '}
-                  {summary.inProgressTasks} | On Hold: {summary.onHoldTasks} | Blocked:{' '}
-                  {summary.blockedTasks}
+                  Unique tickets in {monthLabel}: {uniqueTickets.length}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {taskStatusSummary.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No tasks for {monthLabel}.</p>
+                  <p className="text-sm text-muted-foreground">No tickets for {monthLabel}.</p>
                 ) : (
                   <div className="space-y-2">
                     {taskStatusSummary.map((item) => (
@@ -195,7 +204,7 @@ export default function ReportsPage() {
                       >
                         <StatusPill label={item.name} color={item.color} />
                         <span className="font-semibold">
-                          {item.value} {item.value === 1 ? 'task' : 'tasks'}
+                          {item.value} {item.value === 1 ? 'ticket' : 'tickets'}
                         </span>
                       </div>
                     ))}
@@ -205,99 +214,98 @@ export default function ReportsPage() {
             </Card>
           </div>
 
-          {/* Total Tasks by Ticket */}
+          {/* Tickets Categorized by Ticket Type (Deduplicated by Ticket ID) */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Tasks by Ticket ID</CardTitle>
-              <CardDescription className="text-[13px]">Grouped summary of work logged per ticket</CardDescription>
+              <CardTitle className="text-base">Tickets by Type</CardTitle>
+              <CardDescription className="text-[13px]">
+                Categorized by ticket type with a single entry per Ticket ID for {monthLabel}
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              {ticketBreakdown.length === 0 ? (
+            <CardContent className="space-y-6">
+              {ticketsByType.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No tasks recorded for {monthLabel}.
+                  No tickets recorded for {monthLabel}.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b text-xs uppercase text-muted-foreground">
-                      <tr>
-                        <th className="py-2 pr-4">Ticket ID</th>
-                        <th className="py-2 pr-4">Latest Action Item</th>
-                        <th className="py-2 pr-4 text-right">Completed</th>
-                        <th className="py-2 text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {ticketBreakdown.map((row) => (
-                        <tr key={row.ticketId}>
-                          <td className="py-2.5 pr-4 font-mono text-xs font-medium">
-                            {row.ticketId}
-                          </td>
-                          <td className="max-w-md truncate py-2.5 pr-4">{row.latestTitle}</td>
-                          <td className="py-2.5 pr-4 text-right">{row.completed}</td>
-                          <td className="py-2.5 text-right font-semibold">{row.total}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                ticketsByType.map((group) => (
+                  <div key={group.type} className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                      <div className="flex items-center gap-2">
+                        <StatusPill label={group.type} color={group.color} />
+                        <Badge variant="secondary">
+                          {group.tickets.length}{' '}
+                          {group.tickets.length === 1 ? 'ticket' : 'tickets'}
+                        </Badge>
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {group.completedCount} completed
+                      </span>
+                    </div>
 
-          {/* Daily Task Breakdown */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Daily Task Breakdown</CardTitle>
-              <CardDescription className="text-[13px]">Complete log for {monthLabel}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {tasks.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No daily tasks recorded for {monthLabel}.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b text-xs uppercase text-muted-foreground">
-                      <tr>
-                        <th className="py-2 pr-4">Date</th>
-                        <th className="py-2 pr-4">Attendance</th>
-                        <th className="py-2 pr-4">Ticket ID</th>
-                        <th className="py-2 pr-4">Action Item</th>
-                        <th className="py-2">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {tasks.map((task) => {
-                        const attRec = attendanceByDate.get(task.task_date)
-                        const att = attRec
-                          ? `${attRec.status}${attRec.notes ? ` (${attRec.notes})` : ''}`
-                          : undefined
-                        return (
-                          <tr key={task.id}>
-                            <td className="whitespace-nowrap py-2.5 pr-4 text-xs">
-                              {format(new Date(`${task.task_date}T00:00:00`), 'MMM dd, yyyy')}
-                            </td>
-                            <td className="whitespace-nowrap py-2.5 pr-4 text-xs text-muted-foreground">
-                              {att ?? '-'}
-                            </td>
-                            <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-xs">
-                              {task.ticket_id ?? '-'}
-                            </td>
-                            <td className="max-w-md py-2.5 pr-4">{task.title}</td>
-                            <td className="whitespace-nowrap py-2.5">
-                              <StatusPill
-                                label={task.status}
-                                color={getOptionColor('task_status', task.status)}
-                              />
-                            </td>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b text-xs uppercase text-muted-foreground">
+                          <tr>
+                            <th className="py-2 pr-4">Ticket ID</th>
+                            <th className="py-2 pr-4">Action Item</th>
+                            <th className="py-2 pr-4">Project</th>
+                            <th className="py-2 pr-4 text-right">Days</th>
+                            <th className="py-2 pr-4">Last Worked</th>
+                            <th className="py-2">Status</th>
                           </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                        </thead>
+                        <tbody className="divide-y">
+                          {group.tickets.map((row) => (
+                            <tr key={row.key}>
+                              <td className="whitespace-nowrap py-2.5 pr-4 font-mono text-xs font-medium">
+                                {row.ticketUrl ? (
+                                  <a
+                                    href={row.ticketUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-primary hover:underline"
+                                  >
+                                    <span>{row.ticketId}</span>
+                                    <ExternalLink className="h-3 w-3 shrink-0" />
+                                  </a>
+                                ) : (
+                                  row.ticketId
+                                )}
+                              </td>
+                              <td className="max-w-md py-2.5 pr-4">{row.title}</td>
+                              <td className="whitespace-nowrap py-2.5 pr-4 text-xs">
+                                {row.projectName ? (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <ProjectIcon
+                                      color={getOptionColor('project', row.projectName)}
+                                      className="h-3.5 w-3.5 shrink-0"
+                                    />
+                                    <span>{row.projectName}</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-muted-foreground">-</span>
+                                )}
+                              </td>
+                              <td className="whitespace-nowrap py-2.5 pr-4 text-right text-xs text-muted-foreground">
+                                {row.daysWorked} {row.daysWorked === 1 ? 'day' : 'days'}
+                              </td>
+                              <td className="whitespace-nowrap py-2.5 pr-4 text-xs text-muted-foreground">
+                                {format(new Date(`${row.latestDate}T00:00:00`), 'MMM dd, yyyy')}
+                              </td>
+                              <td className="whitespace-nowrap py-2.5">
+                                <StatusPill
+                                  label={row.status}
+                                  color={getOptionColor('task_status', row.status)}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))
               )}
             </CardContent>
           </Card>

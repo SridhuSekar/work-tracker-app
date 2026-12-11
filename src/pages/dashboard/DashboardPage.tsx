@@ -6,8 +6,6 @@ import {
   CalendarDays,
   CalendarOff,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   ListChecks,
   Palmtree,
@@ -67,7 +65,7 @@ const CHART_TOOLTIP_STYLE = {
 }
 
 export default function DashboardPage() {
-  const { month, year, setMonthYear } = useMonthContext()
+  const { month, year } = useMonthContext()
   const [scopeMode, setScopeMode] = useState<'monthly' | 'yearly'>('monthly')
   const [trendMode, setTrendMode] = useState<'monthly' | 'weekly'>('monthly')
   const { attendanceOptions, taskStatusOptions, loading: optLoading } = useDropdownOptions()
@@ -167,12 +165,12 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border bg-background p-0.5">
+          <div className="inline-flex h-9 items-center rounded-lg border bg-background p-1">
             <button
               type="button"
               onClick={() => setScopeMode('monthly')}
               className={cn(
-                'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                'inline-flex h-full items-center rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer',
                 scopeMode === 'monthly'
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -184,7 +182,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setScopeMode('yearly')}
               className={cn(
-                'rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                'inline-flex h-full items-center rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer',
                 scopeMode === 'yearly'
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -194,33 +192,7 @@ export default function DashboardPage() {
             </button>
           </div>
 
-          {scopeMode === 'yearly' ? (
-            <div className="inline-flex items-center gap-1 rounded-lg border bg-background px-1.5 py-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setMonthYear(month, year - 1)}
-                aria-label="Previous year"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="min-w-[56px] text-center text-sm font-medium">{year}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                onClick={() => setMonthYear(month, year + 1)}
-                aria-label="Next year"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          ) : (
-            <MonthYearSelector />
-          )}
+          <MonthYearSelector hideMonth={scopeMode === 'yearly'} />
         </div>
       </div>
 
