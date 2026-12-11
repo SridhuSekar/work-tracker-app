@@ -42,17 +42,18 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
 
   return (
     <>
-      {open && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
+      <div
+        className={cn(
+          'fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] transition-opacity duration-300 ease-out lg:hidden',
+          open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
+        )}
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col overflow-hidden border-r transition-[width,transform] duration-200 lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col overflow-hidden border-r transition-[width,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width,transform] lg:static lg:translate-x-0',
           resolvedBackground
             ? 'bg-card border-black/10 dark:border-white/12 lg:bg-transparent'
             : 'bg-card',
@@ -62,12 +63,17 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
       >
         <div
           className={cn(
-            'flex h-16 shrink-0 items-center border-b px-4',
+            'flex h-16 shrink-0 items-center justify-between border-b px-4 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
             resolvedBackground && 'border-black/10 dark:border-white/12',
-            collapsed ? 'lg:justify-center lg:px-2' : 'justify-between',
+            collapsed && 'lg:px-3.5',
           )}
         >
-          <div className={cn('flex items-center gap-2.5', collapsed && 'lg:hidden')}>
+          <div
+            className={cn(
+              'flex items-center gap-2.5 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+              collapsed ? 'lg:pointer-events-none lg:max-w-0 lg:opacity-0' : 'max-w-[180px] opacity-100',
+            )}
+          >
             <AppLogo className="h-9 w-9 shrink-0" />
             <div>
               <p className="text-[15px] font-bold leading-none tracking-tight text-slate-600 dark:text-slate-300">
@@ -82,8 +88,8 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
               type="button"
               onClick={onToggleCollapse}
               className={cn(
-                'hidden rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground lg:inline-flex',
-                collapsed ? 'p-1' : 'p-1.5',
+                'hidden shrink-0 cursor-pointer rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:inline-flex',
+                collapsed ? 'mx-auto p-1' : 'p-1.5',
               )}
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -114,8 +120,8 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
                   onClick={onClose}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                      collapsed && 'lg:justify-center lg:px-0',
+                      'flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,padding,gap] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                      collapsed ? 'gap-3 lg:gap-0 lg:px-3.5' : 'gap-3',
                       isActive
                         ? 'bg-primary/10 text-primary'
                         : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -123,7 +129,14 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
                   }
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className={cn('truncate', collapsed && 'lg:hidden')}>{label}</span>
+                  <span
+                    className={cn(
+                      'truncate whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                      collapsed ? 'lg:max-w-0 lg:opacity-0' : 'max-w-[160px] opacity-100',
+                    )}
+                  >
+                    {label}
+                  </span>
                 </NavLink>
               </div>
             </AppTooltip>
@@ -132,9 +145,9 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
 
         <div
           className={cn(
-            'shrink-0 border-t p-4',
+            'shrink-0 overflow-hidden whitespace-nowrap border-t transition-[max-height,opacity,padding,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
             resolvedBackground && 'border-black/10 dark:border-white/12',
-            collapsed && 'lg:hidden',
+            collapsed ? 'p-4 lg:max-h-0 lg:border-t-transparent lg:py-0 lg:opacity-0' : 'max-h-20 p-4 opacity-100',
           )}
         >
           <p className="animate-text-shine text-xs font-medium">
