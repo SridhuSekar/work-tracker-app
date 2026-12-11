@@ -217,9 +217,9 @@ export default function ReportsPage() {
           {/* Tickets Categorized by Ticket Type (Deduplicated by Ticket ID) */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Tickets by Type</CardTitle>
+              <CardTitle className="text-base">Ticket Summary by Category</CardTitle>
               <CardDescription className="text-[13px]">
-                Categorized by ticket type with a single entry per Ticket ID for {monthLabel}
+                Unique tickets grouped by type for {monthLabel}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
