@@ -93,84 +93,114 @@ export function useDropdownOptions() {
     [options],
   )
 
-  const addOption = async (category: DropdownCategory, label: string, color: string) => {
-    if (!user) return
-    const list =
-      category === 'attendance'
-        ? attendanceOptions
-        : category === 'task_status'
-          ? taskStatusOptions
-          : category === 'task_type'
-            ? taskTypeOptions
-            : projectOptions
-    const nextOrder = list.length > 0 ? Math.max(...list.map((o) => o.sort_order)) + 1 : 1
-    try {
-      const created = await createDropdownOption(user.id, {
-        category,
-        label,
-        color,
-        sort_order: nextOrder,
-      })
-      setOptions((prev) => [...prev, created])
-      showToast({ title: 'Option added', description: `"${created.label}" saved.`, variant: 'success' })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to add option'
-      showToast({ title: 'Could not add option', description: msg, variant: 'error' })
-      throw err
-    }
-  }
+  const addOption = useCallback(
+    async (category: DropdownCategory, label: string, color: string) => {
+      if (!user) return
+      const list =
+        category === 'attendance'
+          ? attendanceOptions
+          : category === 'task_status'
+            ? taskStatusOptions
+            : category === 'task_type'
+              ? taskTypeOptions
+              : projectOptions
+      const nextOrder = list.length > 0 ? Math.max(...list.map((o) => o.sort_order)) + 1 : 1
+      try {
+        const created = await createDropdownOption(user.id, {
+          category,
+          label,
+          color,
+          sort_order: nextOrder,
+        })
+        setOptions((prev) => [...prev, created])
+        showToast({ title: 'Option added', description: `"${created.label}" saved.`, variant: 'success' })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to add option'
+        showToast({ title: 'Could not add option', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [attendanceOptions, projectOptions, showToast, taskStatusOptions, taskTypeOptions, user],
+  )
 
-  const editOption = async (
-    id: string,
-    payload: Partial<Pick<DropdownOption, 'label' | 'color' | 'sort_order'>>,
-  ) => {
-    if (!user) return
-    try {
-      const updated = await updateDropdownOption(id, user.id, payload)
-      setOptions((prev) => prev.map((item) => (item.id === id ? updated : item)))
-      showToast({ title: 'Option updated', variant: 'success' })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to update option'
-      showToast({ title: 'Could not update option', description: msg, variant: 'error' })
-      throw err
-    }
-  }
+  const editOption = useCallback(
+    async (
+      id: string,
+      payload: Partial<Pick<DropdownOption, 'label' | 'color' | 'sort_order'>>,
+    ) => {
+      if (!user) return
+      try {
+        const updated = await updateDropdownOption(id, user.id, payload)
+        setOptions((prev) => prev.map((item) => (item.id === id ? updated : item)))
+        showToast({ title: 'Option updated', variant: 'success' })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update option'
+        showToast({ title: 'Could not update option', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [showToast, user],
+  )
 
-  const removeOption = async (id: string) => {
-    if (!user) return
-    try {
-      await deleteDropdownOption(id, user.id)
-      setOptions((prev) => prev.filter((item) => item.id !== id))
-      showToast({ title: 'Option removed', variant: 'success' })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete option'
-      showToast({ title: 'Could not remove option', description: msg, variant: 'error' })
-      throw err
+  const removeOption = useCallback(
+    async (id: string) => {
+      if (!user) return
+      try {
+        await deleteDropdownOption(id, user.id)
+        setOptions((prev) => prev.filter((item) => item.id !== id))
+        showToast({ title: 'Option removed', variant: 'success' })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete option'
+        showToast({ title: 'Could not remove option', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [showToast, user],
+  )
+
+  const optionColorMap = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const opt of options) {
+      map.set(`${opt.category}:${opt.label.toLowerCase()}`, opt.color)
     }
-  }
+    return map
+  }, [options])
 
   const getOptionColor = useCallback(
     (category: DropdownCategory, label: string): string => {
-      const match = options.find(
-        (o) => o.category === category && o.label.toLowerCase() === label.toLowerCase(),
-      )
-      return match?.color ?? '#64748b'
+      return optionColorMap.get(`${category}:${label.toLowerCase()}`) ?? '#64748b'
     },
-    [options],
+    [optionColorMap],
   )
 
-  return {
-    options,
-    attendanceOptions,
-    taskStatusOptions,
-    taskTypeOptions,
-    projectOptions,
-    loading,
-    error,
-    reload: loadOptions,
-    addOption,
-    editOption,
-    removeOption,
-    getOptionColor,
-  }
+  return useMemo(
+    () => ({
+      options,
+      attendanceOptions,
+      taskStatusOptions,
+      taskTypeOptions,
+      projectOptions,
+      loading,
+      error,
+      reload: loadOptions,
+      addOption,
+      editOption,
+      removeOption,
+      getOptionColor,
+    }),
+    [
+      options,
+      attendanceOptions,
+      taskStatusOptions,
+      taskTypeOptions,
+      projectOptions,
+      loading,
+      error,
+      loadOptions,
+      addOption,
+      editOption,
+      removeOption,
+      getOptionColor,
+    ],
+  )
 }

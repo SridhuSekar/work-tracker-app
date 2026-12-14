@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
@@ -19,22 +28,41 @@ const ToastContext = createContext<ToastContextValue | undefined>(undefined)
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const timersRef = useRef<Map<string, number>>(new Map())
 
   const dismiss = useCallback((id: string) => {
+    const timer = timersRef.current.get(id)
+    if (timer !== undefined) {
+      window.clearTimeout(timer)
+      timersRef.current.delete(id)
+    }
     setToasts((prev) => prev.filter((item) => item.id !== id))
+  }, [])
+
+  useEffect(() => {
+    const timers = timersRef.current
+    return () => {
+      for (const timer of timers.values()) {
+        window.clearTimeout(timer)
+      }
+      timers.clear()
+    }
   }, [])
 
   const showToast = useCallback(
     ({ title, description, variant }: Omit<ToastItem, 'id'>) => {
       const id = crypto.randomUUID()
       setToasts((prev) => [...prev, { id, title, description, variant }])
-      window.setTimeout(() => dismiss(id), 4000)
+      const timer = window.setTimeout(() => dismiss(id), 4000)
+      timersRef.current.set(id, timer)
     },
     [dismiss],
   )
 
+  const contextValue = useMemo(() => ({ showToast }), [showToast])
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
       <div
         aria-live="polite"
@@ -45,7 +73,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             role="status"
             className={cn(
-              'pointer-events-auto flex items-start gap-3 rounded-lg border bg-card p-3.5 text-card-foreground shadow-lg',
+              'animate-toast-in pointer-events-auto flex items-start gap-3 rounded-lg border bg-card p-3.5 text-card-foreground shadow-lg',
               toast.variant === 'error' && 'border-destructive/40',
               toast.variant === 'success' && 'border-emerald-500/40',
             )}

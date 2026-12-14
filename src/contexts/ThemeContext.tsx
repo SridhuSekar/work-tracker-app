@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/contexts/ToastContext'
 import {
@@ -33,6 +42,12 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/
+
+function isValidHexColor(hex?: string | null): hex is string {
+  return Boolean(hex && HEX_COLOR_RE.test(hex))
+}
+
 function getSystemTheme(): ThemeMode {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
@@ -45,8 +60,7 @@ function getInitialThemePreference(): ThemePreference {
 
 function getInitialAccent(): string {
   const stored = localStorage.getItem(ACCENT_STORAGE_KEY)
-  if (stored && /^#[0-9A-Fa-f]{6}$/.test(stored)) return stored
-  return DEFAULT_ACCENT_COLOR
+  return isValidHexColor(stored) ? stored : DEFAULT_ACCENT_COLOR
 }
 
 function getInitialBackground(): string {
@@ -96,8 +110,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const dbAccent = profile?.preferences?.accent_color
-  const accentColor =
-    dbAccent && /^#[0-9A-Fa-f]{6}$/.test(dbAccent) ? dbAccent : localAccent
+  const accentColor = isValidHexColor(dbAccent) ? dbAccent : localAccent
   const dbTheme = profile?.preferences?.theme
   const themePreference: ThemePreference =
     dbTheme === 'light' || dbTheme === 'dark' || dbTheme === 'system' ? dbTheme : localThemePref
@@ -107,7 +120,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const gradientDirection: GradientDirection = GRADIENT_DIRECTIONS.some((d) => d.value === dbDir)
     ? (dbDir as GradientDirection)
     : localDir
-  const resolvedBackground = resolveBackgroundCss(backgroundStyle, theme, gradientDirection)
+  const resolvedBackground = useMemo(
+    () => resolveBackgroundCss(backgroundStyle, theme, gradientDirection),
+    [backgroundStyle, theme, gradientDirection],
+  )
   const prevThemeRef = useRef<ThemeMode | null>(null)
 
   useEffect(() => {
@@ -182,46 +198,61 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [resolvedBackground])
 
-  const persistPreference = (partial: {
-    accent_color?: string
-    theme?: ThemePreference
-    background_style?: string
-    gradient_direction?: GradientDirection
-  }) => {
-    if (!profile) return
-    void updatePreferences(partial).catch((err) => {
-      const msg = err instanceof Error ? err.message : 'Failed to sync preference'
-      showToast({ title: 'Could not sync preference', description: msg, variant: 'error' })
-    })
-  }
+  const persistPreference = useCallback(
+    (partial: {
+      accent_color?: string
+      theme?: ThemePreference
+      background_style?: string
+      gradient_direction?: GradientDirection
+    }) => {
+      if (!profile) return
+      void updatePreferences(partial).catch((err) => {
+        const msg = err instanceof Error ? err.message : 'Failed to sync preference'
+        showToast({ title: 'Could not sync preference', description: msg, variant: 'error' })
+      })
+    },
+    [profile, showToast, updatePreferences],
+  )
 
-  const setTheme = (mode: ThemePreference) => {
-    setLocalThemePref(mode)
-    persistPreference({ theme: mode })
-  }
+  const setTheme = useCallback(
+    (mode: ThemePreference) => {
+      setLocalThemePref(mode)
+      persistPreference({ theme: mode })
+    },
+    [persistPreference],
+  )
 
-  const toggleTheme = () => {
+  const toggleTheme = useCallback(() => {
     const next: ThemeMode = theme === 'dark' ? 'light' : 'dark'
     setTheme(next)
-  }
+  }, [setTheme, theme])
 
-  const setAccentColor = (hex: string) => {
-    if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) return
-    setLocalAccent(hex)
-    persistPreference({ accent_color: hex })
-  }
+  const setAccentColor = useCallback(
+    (hex: string) => {
+      if (!isValidHexColor(hex)) return
+      setLocalAccent(hex)
+      persistPreference({ accent_color: hex })
+    },
+    [persistPreference],
+  )
 
-  const setBackgroundStyle = (style: string) => {
-    setLocalBg(style)
-    persistPreference({ background_style: style })
-  }
+  const setBackgroundStyle = useCallback(
+    (style: string) => {
+      setLocalBg(style)
+      persistPreference({ background_style: style })
+    },
+    [persistPreference],
+  )
 
-  const setGradientDirection = (dir: GradientDirection) => {
-    setLocalDir(dir)
-    persistPreference({ gradient_direction: dir })
-  }
+  const setGradientDirection = useCallback(
+    (dir: GradientDirection) => {
+      setLocalDir(dir)
+      persistPreference({ gradient_direction: dir })
+    },
+    [persistPreference],
+  )
 
-  const resetAppearance = () => {
+  const resetAppearance = useCallback(() => {
     setLocalAccent(DEFAULT_ACCENT_COLOR)
     setLocalBg('default')
     setLocalDir('45deg')
@@ -230,25 +261,41 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       background_style: 'default',
       gradient_direction: '45deg',
     })
-  }
+  }, [persistPreference])
+
+  const contextValue = useMemo(
+    () => ({
+      theme,
+      themePreference,
+      accentColor,
+      backgroundStyle,
+      gradientDirection,
+      resolvedBackground,
+      setTheme,
+      toggleTheme,
+      setAccentColor,
+      setBackgroundStyle,
+      setGradientDirection,
+      resetAppearance,
+    }),
+    [
+      theme,
+      themePreference,
+      accentColor,
+      backgroundStyle,
+      gradientDirection,
+      resolvedBackground,
+      setTheme,
+      toggleTheme,
+      setAccentColor,
+      setBackgroundStyle,
+      setGradientDirection,
+      resetAppearance,
+    ],
+  )
 
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        themePreference,
-        accentColor,
-        backgroundStyle,
-        gradientDirection,
-        resolvedBackground,
-        setTheme,
-        toggleTheme,
-        setAccentColor,
-        setBackgroundStyle,
-        setGradientDirection,
-        resetAppearance,
-      }}
-    >
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   )

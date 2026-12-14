@@ -20,6 +20,9 @@ export interface DailyChartPoint {
   dayLabel: string
   totalTasks: number
   completedTasks: number
+  inProgressTasks: number
+  onHoldTasks: number
+  blockedTasks: number
   otherTasks: number
 }
 
@@ -27,6 +30,9 @@ export interface WeeklyChartPoint {
   dayLabel: string
   totalTasks: number
   completedTasks: number
+  inProgressTasks: number
+  onHoldTasks: number
+  blockedTasks: number
   otherTasks: number
 }
 
@@ -65,6 +71,23 @@ export interface TicketTypeGroup {
   color: string
   completedCount: number
   tickets: UniqueTicketReportRow[]
+}
+
+export interface UniqueTicketStats {
+  totalTickets: number
+  completedTickets: number
+  inProgressTickets: number
+  pendingTickets: number
+  onHoldTickets: number
+  blockedTickets: number
+  completionRate: number
+}
+
+export interface ProjectSummarySlice {
+  name: string
+  value: number
+  completed: number
+  color: string
 }
 
 function computeSummaryForDays(
@@ -177,6 +200,42 @@ export function computeYearlySummary(
   return computeSummaryForDays(days, attendanceByDate, tasks)
 }
 
+interface TrendStatusCounts {
+  totalTasks: number
+  completedTasks: number
+  inProgressTasks: number
+  onHoldTasks: number
+  blockedTasks: number
+  otherTasks: number
+}
+
+function emptyTrendStatusCounts(): TrendStatusCounts {
+  return {
+    totalTasks: 0,
+    completedTasks: 0,
+    inProgressTasks: 0,
+    onHoldTasks: 0,
+    blockedTasks: 0,
+    otherTasks: 0,
+  }
+}
+
+function addTaskToTrendCounts(counts: TrendStatusCounts, status: string) {
+  counts.totalTasks += 1
+  const s = status.trim().toLowerCase()
+  if (s === 'completed' || s === 'done') {
+    counts.completedTasks += 1
+  } else if (s === 'in progress') {
+    counts.inProgressTasks += 1
+  } else if (s === 'hold' || s === 'on hold') {
+    counts.onHoldTasks += 1
+  } else if (s === 'blocked') {
+    counts.blockedTasks += 1
+  } else {
+    counts.otherTasks += 1
+  }
+}
+
 export function buildDailyChartData(
   month: number,
   year: number,
@@ -195,13 +254,14 @@ export function buildDailyChartData(
   return days.map((day) => {
     const dateStr = format(day, 'yyyy-MM-dd')
     const dayTasks = byDate.get(dateStr) ?? []
-    const completed = dayTasks.filter((t) => t.status.toLowerCase() === 'completed').length
+    const counts = emptyTrendStatusCounts()
+    for (const task of dayTasks) {
+      addTaskToTrendCounts(counts, task.status)
+    }
     return {
       date: dateStr,
       dayLabel: format(day, 'dd'),
-      totalTasks: dayTasks.length,
-      completedTasks: completed,
-      otherTasks: dayTasks.length - completed,
+      ...counts,
     }
   })
 }
@@ -223,38 +283,31 @@ export function buildWeeklyChartData(
         ? `W${weeks.length + 1} (${first.dayLabel})`
         : `W${weeks.length + 1} (${first.dayLabel}–${last.dayLabel})`
 
-    let totalTasks = 0
-    let completedTasks = 0
-    let otherTasks = 0
+    const counts = emptyTrendStatusCounts()
     for (const point of slice) {
-      totalTasks += point.totalTasks
-      completedTasks += point.completedTasks
-      otherTasks += point.otherTasks
+      counts.totalTasks += point.totalTasks
+      counts.completedTasks += point.completedTasks
+      counts.inProgressTasks += point.inProgressTasks
+      counts.onHoldTasks += point.onHoldTasks
+      counts.blockedTasks += point.blockedTasks
+      counts.otherTasks += point.otherTasks
     }
-    weeks.push({ dayLabel: label, totalTasks, completedTasks, otherTasks })
+    weeks.push({ dayLabel: label, ...counts })
   }
 
   return weeks
 }
 
 export function buildYearlyMonthlyChartData(year: number, tasks: TaskRecord[]): WeeklyChartPoint[] {
-  const months = Array.from({ length: 12 }, (_, idx) => ({
+  const months: WeeklyChartPoint[] = Array.from({ length: 12 }, (_, idx) => ({
     dayLabel: format(new Date(year, idx, 1), 'MMM'),
-    totalTasks: 0,
-    completedTasks: 0,
-    otherTasks: 0,
+    ...emptyTrendStatusCounts(),
   }))
 
   for (const task of tasks) {
     const [y, m] = task.task_date.split('-').map(Number)
     if (y !== year || Number.isNaN(m) || m < 1 || m > 12) continue
-    const bucket = months[m - 1]
-    bucket.totalTasks += 1
-    if (task.status.toLowerCase() === 'completed') {
-      bucket.completedTasks += 1
-    } else {
-      bucket.otherTasks += 1
-    }
+    addTaskToTrendCounts(months[m - 1], task.status)
   }
 
   return months
@@ -406,15 +459,30 @@ export function buildUniqueStatusDistribution(
   options: DropdownOption[],
 ): DistributionSlice[] {
   const counts = new Map<string, number>()
-  for (const ticket of uniqueTickets) {
-    counts.set(ticket.status, (counts.get(ticket.status) ?? 0) + 1)
+  const colorByKey = new Map<string, string>()
+  const labelByKey = new Map<string, string>()
+
+  for (const opt of options) {
+    const key = opt.label.toLowerCase()
+    counts.set(key, 0)
+    colorByKey.set(key, opt.color)
+    labelByKey.set(key, opt.label)
   }
 
-  return Array.from(counts.entries()).map(([name, value]) => {
-    const color =
-      options.find((o) => o.label.toLowerCase() === name.toLowerCase())?.color ?? '#64748b'
-    return { name, value, color }
-  })
+  for (const ticket of uniqueTickets) {
+    const key = ticket.status.toLowerCase()
+    if (!labelByKey.has(key)) {
+      labelByKey.set(key, ticket.status)
+      colorByKey.set(key, '#64748b')
+    }
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+
+  return Array.from(counts.entries()).map(([key, value]) => ({
+    name: labelByKey.get(key) ?? key,
+    value,
+    color: colorByKey.get(key) ?? '#64748b',
+  }))
 }
 
 export function buildTicketsByType(
@@ -455,4 +523,75 @@ export function buildTicketsByType(
       tickets,
     }
   })
+}
+
+export function computeUniqueTicketStats(
+  uniqueTickets: UniqueTicketReportRow[],
+): UniqueTicketStats {
+  let completedTickets = 0
+  let inProgressTickets = 0
+  let pendingTickets = 0
+  let onHoldTickets = 0
+  let blockedTickets = 0
+
+  for (const ticket of uniqueTickets) {
+    const s = ticket.status.toLowerCase()
+    if (s === 'completed' || s === 'done') {
+      completedTickets += 1
+    } else if (s === 'in progress') {
+      inProgressTickets += 1
+    } else if (s === 'hold' || s === 'on hold') {
+      onHoldTickets += 1
+      pendingTickets += 1
+    } else if (s === 'blocked') {
+      blockedTickets += 1
+      pendingTickets += 1
+    } else {
+      pendingTickets += 1
+    }
+  }
+
+  const totalTickets = uniqueTickets.length
+  const completionRate = totalTickets > 0 ? Math.round((completedTickets / totalTickets) * 100) : 0
+
+  return {
+    totalTickets,
+    completedTickets,
+    inProgressTickets,
+    pendingTickets,
+    onHoldTickets,
+    blockedTickets,
+    completionRate,
+  }
+}
+
+export function buildProjectDistribution(
+  uniqueTickets: UniqueTicketReportRow[],
+  projectOptions: DropdownOption[],
+): ProjectSummarySlice[] {
+  const map = new Map<string, { value: number; completed: number }>()
+
+  for (const ticket of uniqueTickets) {
+    const name = ticket.projectName?.trim() || 'Unassigned'
+    const entry = map.get(name) ?? { value: 0, completed: 0 }
+    entry.value += 1
+    const s = ticket.status.toLowerCase()
+    if (s === 'completed' || s === 'done') {
+      entry.completed += 1
+    }
+    map.set(name, entry)
+  }
+
+  return Array.from(map.entries())
+    .map(([name, counts]) => {
+      const color =
+        projectOptions.find((o) => o.label.toLowerCase() === name.toLowerCase())?.color ?? '#64748b'
+      return {
+        name,
+        value: counts.value,
+        completed: counts.completed,
+        color,
+      }
+    })
+    .sort((a, b) => b.value - a.value)
 }

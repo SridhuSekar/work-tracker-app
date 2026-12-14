@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
@@ -8,7 +9,12 @@ interface StatusPillProps {
   showChevron?: boolean
 }
 
-export function StatusPill({ label, color, className, showChevron = false }: StatusPillProps) {
+export const StatusPill = memo(function StatusPill({
+  label,
+  color,
+  className,
+  showChevron = false,
+}: StatusPillProps) {
   return (
     <span
       className={cn(
@@ -21,4 +27,4 @@ export function StatusPill({ label, color, className, showChevron = false }: Sta
       {showChevron && <ChevronDown className="h-3 w-3 shrink-0 opacity-90" />}
     </span>
   )
-}
+})

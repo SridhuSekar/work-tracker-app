@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom'
+import { memo, useLayoutEffect, useRef } from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
   Table2,
@@ -29,16 +30,57 @@ const baseNavItems = [
   { to: '/storage', label: 'Storage', icon: HardDrive },
 ]
 
-export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarProps) {
+const defaultNavItems = [...baseNavItems, { to: '/settings', label: 'Settings', icon: Settings }]
+const adminNavItems = [
+  ...baseNavItems,
+  { to: '/admin', label: 'Admin', icon: ShieldCheck },
+  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+export const Sidebar = memo(function Sidebar({
+  open,
+  collapsed,
+  onClose,
+  onToggleCollapse,
+}: SidebarProps) {
   const { resolvedBackground } = useTheme()
   const { isAdmin } = useAuth()
-  const navItems = isAdmin
-    ? [
-        ...baseNavItems,
-        { to: '/admin', label: 'Admin', icon: ShieldCheck },
-        { to: '/settings', label: 'Settings', icon: Settings },
-      ]
-    : [...baseNavItems, { to: '/settings', label: 'Settings', icon: Settings }]
+  const { pathname } = useLocation()
+  const navRef = useRef<HTMLElement>(null)
+  const indicatorRef = useRef<HTMLDivElement>(null)
+  const hasPositionedRef = useRef(false)
+  const navItems = isAdmin ? adminNavItems : defaultNavItems
+
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const indicatorEl = indicatorRef.current
+    if (!nav || !indicatorEl) return
+
+    const activeLink = nav.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!activeLink) {
+      indicatorEl.style.opacity = '0'
+      return
+    }
+
+    const itemEl = activeLink.parentElement
+    const top = itemEl ? itemEl.offsetTop : activeLink.offsetTop
+    const height = activeLink.offsetHeight
+
+    if (!hasPositionedRef.current) {
+      indicatorEl.style.transition = 'none'
+      indicatorEl.style.height = `${height}px`
+      indicatorEl.style.transform = `translateY(${top}px)`
+      indicatorEl.style.opacity = '1'
+      void indicatorEl.offsetHeight
+      indicatorEl.style.transition = ''
+      hasPositionedRef.current = true
+      return
+    }
+
+    indicatorEl.style.height = `${height}px`
+    indicatorEl.style.transform = `translateY(${top}px)`
+    indicatorEl.style.opacity = '1'
+  }, [pathname, collapsed, isAdmin])
 
   return (
     <>
@@ -111,7 +153,12 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-2.5" aria-label="Main navigation">
+        <nav ref={navRef} className="relative flex-1 space-y-1 p-2.5" aria-label="Main navigation">
+          <div
+            ref={indicatorRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-2.5 top-0 rounded-lg bg-primary/10 opacity-0 transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          />
           {navItems.map(({ to, label, icon: Icon }) => (
             <AppTooltip key={to} content={collapsed ? label : undefined} side="right">
               <div>
@@ -120,11 +167,11 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
                   onClick={onClose}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,padding,gap] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                      'relative z-10 flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-[color,background-color,transform,padding,gap] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]',
                       collapsed ? 'gap-3 lg:gap-0 lg:px-3.5' : 'gap-3',
                       isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        ? 'text-primary'
+                        : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
                     )
                   }
                 >
@@ -157,4 +204,4 @@ export function Sidebar({ open, collapsed, onClose, onToggleCollapse }: SidebarP
       </aside>
     </>
   )
-}
+})

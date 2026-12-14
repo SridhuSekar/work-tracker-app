@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 import { cn } from '@/utils/cn'
 
 interface ProjectIconProps {
@@ -7,7 +7,11 @@ interface ProjectIconProps {
   style?: CSSProperties
 }
 
-export function ProjectIcon({ color, className, style }: ProjectIconProps) {
+export const ProjectIcon = memo(function ProjectIcon({
+  color,
+  className,
+  style,
+}: ProjectIconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -25,4 +29,4 @@ export function ProjectIcon({ color, className, style }: ProjectIconProps) {
       <path d="M12 22V12" />
     </svg>
   )
-}
+})

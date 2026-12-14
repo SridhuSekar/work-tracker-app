@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import { cn } from '@/utils/cn'
 import { toEditorHtml } from '@/utils/richText'
 
@@ -6,8 +7,11 @@ interface FormattedTextProps {
   className?: string
 }
 
-export function FormattedText({ content, className }: FormattedTextProps) {
-  const html = toEditorHtml(content)
+export const FormattedText = memo(function FormattedText({
+  content,
+  className,
+}: FormattedTextProps) {
+  const html = useMemo(() => toEditorHtml(content), [content])
 
   return (
     <div
@@ -24,4 +28,4 @@ export function FormattedText({ content, className }: FormattedTextProps) {
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )
-}
+})

@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -321,7 +322,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [enforceActiveTenantAccess, user?.email])
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = useCallback(async () => {
     setAuthError(null)
     try {
       await signInWithGoogle()
@@ -330,9 +331,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthError(message)
       throw err
     }
-  }
+  }, [])
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     setAuthError(null)
     try {
       await signOutUser()
@@ -352,12 +353,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAuthError(message)
       throw err
     }
-  }
+  }, [])
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     if (!user) return
     await syncUserProfile(user)
-  }
+  }, [syncUserProfile, user])
 
   const recheckTenantAccess = useCallback(async () => {
     if (!user) return
@@ -386,33 +387,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
-  const clearAuthError = () => setAuthError(null)
+  const clearAuthError = useCallback(() => setAuthError(null), [])
 
   const isAdmin =
     !isUsingTenantDatabase &&
     (Boolean(profile?.is_admin) ||
       (Boolean(ADMIN_EMAIL) && user?.email?.toLowerCase() === ADMIN_EMAIL))
 
+  const combinedLoading = loading || resolvingAccess || switchingTenant
+
+  const contextValue = useMemo(
+    () => ({
+      session,
+      user,
+      profile,
+      isAdmin,
+      accessPending,
+      activeTenant,
+      loading: combinedLoading,
+      switchingTenant,
+      authError,
+      loginWithGoogle,
+      logout,
+      refreshProfile,
+      recheckTenantAccess,
+      updatePreferences,
+      clearAuthError,
+    }),
+    [
+      session,
+      user,
+      profile,
+      isAdmin,
+      accessPending,
+      combinedLoading,
+      switchingTenant,
+      authError,
+      loginWithGoogle,
+      logout,
+      refreshProfile,
+      recheckTenantAccess,
+      updatePreferences,
+      clearAuthError,
+    ],
+  )
+
   return (
-    <AuthContext.Provider
-      value={{
-        session,
-        user,
-        profile,
-        isAdmin,
-        accessPending,
-        activeTenant,
-        loading: loading || resolvingAccess || switchingTenant,
-        switchingTenant,
-        authError,
-        loginWithGoogle,
-        logout,
-        refreshProfile,
-        recheckTenantAccess,
-        updatePreferences,
-        clearAuthError,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   )

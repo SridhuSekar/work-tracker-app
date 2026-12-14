@@ -64,9 +64,9 @@ export default function ReportsPage() {
     [uniqueTickets, taskTypeOptions],
   )
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     try {
-      exportReportToExcel({
+      await exportReportToExcel({
         monthLabel,
         summary,
         attendanceSummary,
@@ -82,9 +82,9 @@ export default function ReportsPage() {
     }
   }
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     try {
-      exportReportToPdf({
+      await exportReportToPdf({
         monthLabel,
         summary,
         attendanceSummary,
@@ -119,13 +119,13 @@ export default function ReportsPage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={handleExportExcel}
+            onClick={() => void handleExportExcel()}
             disabled={loading}
           >
             <FileSpreadsheet className="h-4 w-4" />
             <span>Export Excel</span>
           </Button>
-          <Button type="button" size="sm" onClick={handleExportPdf} disabled={loading}>
+          <Button type="button" size="sm" onClick={() => void handleExportPdf()} disabled={loading}>
             <FileText className="h-4 w-4" />
             <span>Export PDF</span>
           </Button>

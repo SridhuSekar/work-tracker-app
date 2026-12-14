@@ -109,139 +109,163 @@ export function useGrowthSheet(
     return map
   }, [attendanceList])
 
-  const setDateAttendance = async (
-    dateStr: string,
-    status: string,
-    notes?: string | null,
-  ) => {
-    if (!user) return
-    try {
-      if (!status) {
-        await deleteAttendance(user.id, dateStr)
-        setAttendanceList((prev) => prev.filter((a) => a.attendance_date !== dateStr))
-        showToast({ title: 'Attendance cleared', variant: 'info' })
-        return
+  const setDateAttendance = useCallback(
+    async (dateStr: string, status: string, notes?: string | null) => {
+      if (!user) return
+      try {
+        if (!status) {
+          await deleteAttendance(user.id, dateStr)
+          setAttendanceList((prev) => prev.filter((a) => a.attendance_date !== dateStr))
+          showToast({ title: 'Attendance cleared', variant: 'info' })
+          return
+        }
+        const normalizedNotes = status.toLowerCase().includes('leave') ? (notes ?? null) : null
+        const saved = await upsertAttendance({
+          user_id: user.id,
+          attendance_date: dateStr,
+          status,
+          notes: normalizedNotes,
+        })
+        setAttendanceList((prev) => {
+          const exists = prev.some((a) => a.attendance_date === dateStr)
+          return exists
+            ? prev.map((a) => (a.attendance_date === dateStr ? saved : a))
+            : [...prev, saved]
+        })
+        showToast({
+          title: 'Attendance updated',
+          description: normalizedNotes ? `${dateStr}: ${status} (${normalizedNotes})` : `${dateStr}: ${status}`,
+          variant: 'success',
+        })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update attendance'
+        showToast({ title: 'Attendance update failed', description: msg, variant: 'error' })
       }
-      const normalizedNotes = status.toLowerCase().includes('leave') ? (notes ?? null) : null
-      const saved = await upsertAttendance({
-        user_id: user.id,
-        attendance_date: dateStr,
-        status,
-        notes: normalizedNotes,
+    },
+    [showToast, user],
+  )
+
+  const uploadFilesForTask = useCallback(
+    async (taskId: string, files: File[]) => {
+      if (!user || files.length === 0) return
+      const { uploaded, failed } = await uploadTaskAttachments(user.id, taskId, files)
+      if (uploaded.length > 0) {
+        showToast({
+          title: 'Screenshots uploaded',
+          description: `${uploaded.length} image(s) attached.`,
+          variant: 'success',
+        })
+      }
+      if (failed.length > 0) {
+        showToast({
+          title: 'Some attachments failed',
+          description: failed[0],
+          variant: 'error',
+        })
+      }
+    },
+    [showToast, user],
+  )
+
+  const addTask = useCallback(
+    async (input: TaskInput, files: File[] = []) => {
+      if (!user) return
+      try {
+        const created = await createTask(user.id, input)
+        setTasks((prev) => [...prev, created])
+        showToast({ title: 'Task added', description: created.title, variant: 'success' })
+        await uploadFilesForTask(created.id, files)
+        return created
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to add task'
+        showToast({ title: 'Could not add task', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [showToast, uploadFilesForTask, user],
+  )
+
+  const editTask = useCallback(
+    async (taskId: string, input: Partial<TaskInput>, files: File[] = []) => {
+      if (!user) return
+      try {
+        const updated = await updateTask(taskId, user.id, input)
+        setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)))
+        showToast({ title: 'Task updated', description: updated.title, variant: 'success' })
+        await uploadFilesForTask(updated.id, files)
+        return updated
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update task'
+        showToast({ title: 'Could not update task', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [showToast, uploadFilesForTask, user],
+  )
+
+  const removeTask = useCallback(
+    async (taskId: string) => {
+      if (!user) return
+      try {
+        await cleanupTaskStorageObjects(taskId, user.id)
+        await deleteTask(taskId, user.id)
+        setTasks((prev) => prev.filter((t) => t.id !== taskId))
+        showToast({ title: 'Task deleted', variant: 'success' })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete task'
+        showToast({ title: 'Could not delete task', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [showToast, user],
+  )
+
+  const duplicateTask = useCallback(
+    async (task: TaskRecord) => {
+      return addTask({
+        task_date: task.task_date,
+        ticket_id: task.ticket_id,
+        title: `${task.title} (Copy)`,
+        description: task.description,
+        ticket_url: task.ticket_url,
+        task_type: task.task_type,
+        project_name: task.project_name,
+        labels: task.labels ?? [],
+        frontend_pr_url: task.frontend_pr_url,
+        backend_pr_url: task.backend_pr_url,
+        frontend_pr_urls: task.frontend_pr_urls,
+        backend_pr_urls: task.backend_pr_urls,
+        status: task.status,
+        comments: task.comments,
       })
-      setAttendanceList((prev) => {
-        const exists = prev.some((a) => a.attendance_date === dateStr)
-        return exists
-          ? prev.map((a) => (a.attendance_date === dateStr ? saved : a))
-          : [...prev, saved]
-      })
-      showToast({
-        title: 'Attendance updated',
-        description: normalizedNotes ? `${dateStr}: ${status} (${normalizedNotes})` : `${dateStr}: ${status}`,
-        variant: 'success',
-      })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to update attendance'
-      showToast({ title: 'Attendance update failed', description: msg, variant: 'error' })
-    }
-  }
+    },
+    [addTask],
+  )
 
-  const uploadFilesForTask = async (taskId: string, files: File[]) => {
-    if (!user || files.length === 0) return
-    const { uploaded, failed } = await uploadTaskAttachments(user.id, taskId, files)
-    if (uploaded.length > 0) {
-      showToast({
-        title: 'Screenshots uploaded',
-        description: `${uploaded.length} image(s) attached.`,
-        variant: 'success',
-      })
-    }
-    if (failed.length > 0) {
-      showToast({
-        title: 'Some attachments failed',
-        description: failed[0],
-        variant: 'error',
-      })
-    }
-  }
-
-  const addTask = async (input: TaskInput, files: File[] = []) => {
-    if (!user) return
-    try {
-      const created = await createTask(user.id, input)
-      setTasks((prev) => [...prev, created])
-      showToast({ title: 'Task added', description: created.title, variant: 'success' })
-      await uploadFilesForTask(created.id, files)
-      return created
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to add task'
-      showToast({ title: 'Could not add task', description: msg, variant: 'error' })
-      throw err
-    }
-  }
-
-  const editTask = async (
-    taskId: string,
-    input: Partial<TaskInput>,
-    files: File[] = [],
-  ) => {
-    if (!user) return
-    try {
-      const updated = await updateTask(taskId, user.id, input)
-      setTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)))
-      showToast({ title: 'Task updated', description: updated.title, variant: 'success' })
-      await uploadFilesForTask(updated.id, files)
-      return updated
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to update task'
-      showToast({ title: 'Could not update task', description: msg, variant: 'error' })
-      throw err
-    }
-  }
-
-  const removeTask = async (taskId: string) => {
-    if (!user) return
-    try {
-      await cleanupTaskStorageObjects(taskId, user.id)
-      await deleteTask(taskId, user.id)
-      setTasks((prev) => prev.filter((t) => t.id !== taskId))
-      showToast({ title: 'Task deleted', variant: 'success' })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete task'
-      showToast({ title: 'Could not delete task', description: msg, variant: 'error' })
-      throw err
-    }
-  }
-
-  const duplicateTask = async (task: TaskRecord) => {
-    return addTask({
-      task_date: task.task_date,
-      ticket_id: task.ticket_id,
-      title: `${task.title} (Copy)`,
-      description: task.description,
-      ticket_url: task.ticket_url,
-      task_type: task.task_type,
-      project_name: task.project_name,
-      labels: task.labels ?? [],
-      frontend_pr_url: task.frontend_pr_url,
-      backend_pr_url: task.backend_pr_url,
-      frontend_pr_urls: task.frontend_pr_urls,
-      backend_pr_urls: task.backend_pr_urls,
-      status: task.status,
-      comments: task.comments,
-    })
-  }
-
-  return {
-    attendanceByDate,
-    tasks,
-    loading,
-    error,
-    reload: loadMonthData,
-    setDateAttendance,
-    addTask,
-    editTask,
-    removeTask,
-    duplicateTask,
-  }
+  return useMemo(
+    () => ({
+      attendanceByDate,
+      tasks,
+      loading,
+      error,
+      reload: loadMonthData,
+      setDateAttendance,
+      addTask,
+      editTask,
+      removeTask,
+      duplicateTask,
+    }),
+    [
+      attendanceByDate,
+      tasks,
+      loading,
+      error,
+      loadMonthData,
+      setDateAttendance,
+      addTask,
+      editTask,
+      removeTask,
+      duplicateTask,
+    ],
+  )
 }

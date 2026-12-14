@@ -1,7 +1,5 @@
 import { format } from 'date-fns'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
-import * as XLSX from 'xlsx'
+import type { jsPDF as JsPdfType } from 'jspdf'
 import type {
   DashboardSummary,
   DistributionSlice,
@@ -47,7 +45,8 @@ interface ExportPayload {
   accentColor?: string
 }
 
-export function exportReportToExcel(payload: ExportPayload) {
+export async function exportReportToExcel(payload: ExportPayload) {
+  const XLSX = await import('xlsx')
   const workbook = XLSX.utils.book_new()
 
   const summaryRows = [
@@ -98,7 +97,11 @@ export function exportReportToExcel(payload: ExportPayload) {
   XLSX.writeFile(workbook, `growth-sheet-${fileSlug}.xlsx`)
 }
 
-export function exportReportToPdf(payload: ExportPayload) {
+export async function exportReportToPdf(payload: ExportPayload) {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
   const isDark = payload.theme === 'dark'
   const accentRgb = hexToRgb(payload.accentColor ?? '#2563eb')
@@ -106,23 +109,23 @@ export function exportReportToPdf(payload: ExportPayload) {
 
   const palette = isDark
     ? {
-      pageBg: [15, 23, 42] as RgbColor,
-      titleText: [248, 250, 252] as RgbColor,
-      mutedText: [148, 163, 184] as RgbColor,
-      bodyBg: [24, 34, 54] as RgbColor,
-      altRowBg: [30, 41, 59] as RgbColor,
-      bodyText: [226, 232, 240] as RgbColor,
-      borderColor: [51, 65, 85] as RgbColor,
-    }
+        pageBg: [15, 23, 42] as RgbColor,
+        titleText: [248, 250, 252] as RgbColor,
+        mutedText: [148, 163, 184] as RgbColor,
+        bodyBg: [24, 34, 54] as RgbColor,
+        altRowBg: [30, 41, 59] as RgbColor,
+        bodyText: [226, 232, 240] as RgbColor,
+        borderColor: [51, 65, 85] as RgbColor,
+      }
     : {
-      pageBg: [255, 255, 255] as RgbColor,
-      titleText: [15, 23, 42] as RgbColor,
-      mutedText: [100, 116, 139] as RgbColor,
-      bodyBg: [255, 255, 255] as RgbColor,
-      altRowBg: [248, 250, 252] as RgbColor,
-      bodyText: [30, 41, 59] as RgbColor,
-      borderColor: [226, 232, 240] as RgbColor,
-    }
+        pageBg: [255, 255, 255] as RgbColor,
+        titleText: [15, 23, 42] as RgbColor,
+        mutedText: [100, 116, 139] as RgbColor,
+        bodyBg: [255, 255, 255] as RgbColor,
+        altRowBg: [248, 250, 252] as RgbColor,
+        bodyText: [30, 41, 59] as RgbColor,
+        borderColor: [226, 232, 240] as RgbColor,
+      }
 
   const paintPageBackground = () => {
     if (!isDark) return
@@ -148,6 +151,24 @@ export function exportReportToPdf(payload: ExportPayload) {
       paintPageBackground()
     }
   }
+
+  const baseTableTheme = (fontSize: number, cellPadding?: number) => ({
+    headStyles: {
+      fillColor: accentRgb,
+      textColor: accentTextRgb,
+      fontStyle: 'bold' as const,
+    },
+    styles: {
+      fontSize,
+      ...(cellPadding !== undefined ? { cellPadding } : {}),
+      fillColor: palette.bodyBg,
+      textColor: palette.bodyText,
+      lineColor: palette.borderColor,
+      lineWidth: 0.2,
+    },
+    alternateRowStyles: { fillColor: palette.altRowBg },
+    willDrawPage: handleWillDrawPage,
+  })
 
   autoTable(doc, {
     startY: 28,
@@ -177,45 +198,18 @@ export function exportReportToPdf(payload: ExportPayload) {
         payload.summary.blockedTasks,
       ],
     ],
-    headStyles: {
-      fillColor: accentRgb,
-      textColor: accentTextRgb,
-      fontStyle: 'bold',
-    },
-    styles: {
-      fontSize: 9,
-      fillColor: palette.bodyBg,
-      textColor: palette.bodyText,
-      lineColor: palette.borderColor,
-      lineWidth: 0.2,
-    },
-    alternateRowStyles: { fillColor: palette.altRowBg },
-    willDrawPage: handleWillDrawPage,
+    ...baseTableTheme(9),
   })
 
   let currentY =
-    ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 52) + 10
+    ((doc as JsPdfType & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 52) + 10
 
   if (payload.ticketsByType.length === 0) {
     autoTable(doc, {
       startY: currentY,
       head: [['Ticket ID', 'Project', 'Action Item', 'Days', 'Last Worked', 'Status']],
       body: [['-', '-', 'No tickets recorded for this period', '-', '-', '-']],
-      headStyles: {
-        fillColor: accentRgb,
-        textColor: accentTextRgb,
-        fontStyle: 'bold',
-      },
-      styles: {
-        fontSize: 8,
-        cellPadding: 2.5,
-        fillColor: palette.bodyBg,
-        textColor: palette.bodyText,
-        lineColor: palette.borderColor,
-        lineWidth: 0.2,
-      },
-      alternateRowStyles: { fillColor: palette.altRowBg },
-      willDrawPage: handleWillDrawPage,
+      ...baseTableTheme(8, 2.5),
     })
   } else {
     const pageHeight = doc.internal.pageSize.getHeight()
@@ -251,28 +245,14 @@ export function exportReportToPdf(payload: ExportPayload) {
           format(new Date(`${ticket.latestDate}T00:00:00`), 'dd-MM-yyyy'),
           ticket.status,
         ]),
-        headStyles: {
-          fillColor: accentRgb,
-          textColor: accentTextRgb,
-          fontStyle: 'bold',
-        },
-        styles: {
-          fontSize: 8,
-          cellPadding: 2.5,
-          fillColor: palette.bodyBg,
-          textColor: palette.bodyText,
-          lineColor: palette.borderColor,
-          lineWidth: 0.2,
-        },
-        alternateRowStyles: { fillColor: palette.altRowBg },
         columnStyles: {
           2: { cellWidth: 115 },
         },
-        willDrawPage: handleWillDrawPage,
+        ...baseTableTheme(8, 2.5),
       })
 
       currentY =
-        ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
+        ((doc as JsPdfType & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ??
           currentY + 20) + 10
     }
   }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { useToast } from '@/contexts/ToastContext'
@@ -8,21 +8,46 @@ interface CopyLinkButtonProps {
   label: string
 }
 
-export function CopyLinkButton({ url, label }: CopyLinkButtonProps) {
+const COPIED_RESET_MS = 1500
+
+export const CopyLinkButton = memo(function CopyLinkButton({ url, label }: CopyLinkButtonProps) {
   const { showToast } = useToast()
   const [copied, setCopied] = useState(false)
+  const resetTimerRef = useRef<number | null>(null)
 
-  const handleCopy = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      showToast({ title: `Copied ${label}`, variant: 'success' })
-      window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      showToast({ title: 'Copy failed', description: 'Could not access clipboard.', variant: 'error' })
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current !== null) {
+        window.clearTimeout(resetTimerRef.current)
+      }
     }
-  }
+  }, [])
+
+  const handleCopy = useCallback(
+    async (e: React.MouseEvent) => {
+      e.stopPropagation()
+      try {
+        await navigator.clipboard.writeText(url)
+        setCopied(true)
+        showToast({ title: `Copied ${label}`, variant: 'success' })
+
+        if (resetTimerRef.current !== null) {
+          window.clearTimeout(resetTimerRef.current)
+        }
+        resetTimerRef.current = window.setTimeout(() => {
+          setCopied(false)
+          resetTimerRef.current = null
+        }, COPIED_RESET_MS)
+      } catch {
+        showToast({
+          title: 'Copy failed',
+          description: 'Could not access clipboard.',
+          variant: 'error',
+        })
+      }
+    },
+    [label, showToast, url],
+  )
 
   return (
     <AppTooltip content={`Copy ${label}`}>
@@ -40,4 +65,4 @@ export function CopyLinkButton({ url, label }: CopyLinkButtonProps) {
       </button>
     </AppTooltip>
   )
-}
+})
