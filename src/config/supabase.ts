@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim()
 
-export const ACTIVE_TENANT_STORAGE_KEY = 'growth-sheet-active-tenant'
+const ACTIVE_TENANT_STORAGE_KEY = 'growth-sheet-active-tenant'
 
 export interface ActiveTenantConfig {
   user_email: string
@@ -23,7 +23,7 @@ export function normalizeSupabaseUrl(url: string): string {
   return url.trim().replace(/\/+$/, '')
 }
 
-export function getActiveTenantConfig(): ActiveTenantConfig | null {
+function getActiveTenantConfig(): ActiveTenantConfig | null {
   if (typeof window === 'undefined') return null
   try {
     const raw = window.localStorage.getItem(ACTIVE_TENANT_STORAGE_KEY)

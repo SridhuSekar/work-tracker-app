@@ -5,9 +5,9 @@ import { normalizePrUrlList } from '@/utils/prUrls'
 import { compactRichText } from '@/utils/richText'
 
 export const TASK_LABEL_OPTIONS = ['Frontend', 'Backend'] as const
-export const DEFAULT_LABELS_STORAGE_KEY = 'growth-sheet-default-labels'
-export const DEFAULT_TASK_TYPE_STORAGE_KEY = 'growth-sheet-default-task-type'
-export const DEFAULT_PROJECT_STORAGE_KEY = 'growth-sheet-default-project'
+const DEFAULT_LABELS_STORAGE_KEY = 'growth-sheet-default-labels'
+const DEFAULT_TASK_TYPE_STORAGE_KEY = 'growth-sheet-default-task-type'
+const DEFAULT_PROJECT_STORAGE_KEY = 'growth-sheet-default-project'
 
 export function getDefaultTaskType(): string | null {
   return localStorage.getItem(DEFAULT_TASK_TYPE_STORAGE_KEY)

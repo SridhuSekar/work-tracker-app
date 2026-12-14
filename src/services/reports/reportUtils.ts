@@ -15,7 +15,7 @@ export interface DashboardSummary {
   blockedTasks: number
 }
 
-export interface DailyChartPoint {
+interface DailyChartPoint {
   date: string
   dayLabel: string
   totalTasks: number
@@ -26,7 +26,7 @@ export interface DailyChartPoint {
   otherTasks: number
 }
 
-export interface WeeklyChartPoint {
+interface WeeklyChartPoint {
   dayLabel: string
   totalTasks: number
   completedTasks: number
@@ -40,13 +40,6 @@ export interface DistributionSlice {
   name: string
   value: number
   color: string
-}
-
-export interface TicketSummaryRow {
-  ticketId: string
-  total: number
-  completed: number
-  latestTitle: string
 }
 
 export interface UniqueTicketReportRow {
@@ -73,7 +66,7 @@ export interface TicketTypeGroup {
   tickets: UniqueTicketReportRow[]
 }
 
-export interface UniqueTicketStats {
+interface UniqueTicketStats {
   totalTickets: number
   completedTickets: number
   inProgressTickets: number
@@ -83,11 +76,48 @@ export interface UniqueTicketStats {
   completionRate: number
 }
 
-export interface ProjectSummarySlice {
+interface ProjectSummarySlice {
   name: string
   value: number
   completed: number
   color: string
+}
+
+function isCompletedStatus(status: string): boolean {
+  const s = status.trim().toLowerCase()
+  return s === 'completed' || s === 'done'
+}
+
+function findOptionColor(options: DropdownOption[], label: string, fallback = '#64748b'): string {
+  const target = label.toLowerCase()
+  return options.find((o) => o.label.toLowerCase() === target)?.color ?? fallback
+}
+
+function countStatusBreakdown(items: ReadonlyArray<{ status: string }>) {
+  let completed = 0
+  let inProgress = 0
+  let onHold = 0
+  let blocked = 0
+  let pending = 0
+
+  for (const item of items) {
+    const s = item.status.trim().toLowerCase()
+    if (s === 'completed' || s === 'done') {
+      completed += 1
+    } else if (s === 'in progress') {
+      inProgress += 1
+    } else if (s === 'hold' || s === 'on hold') {
+      onHold += 1
+      pending += 1
+    } else if (s === 'blocked') {
+      blocked += 1
+      pending += 1
+    } else {
+      pending += 1
+    }
+  }
+
+  return { completed, inProgress, onHold, blocked, pending }
 }
 
 function computeSummaryForDays(
@@ -124,29 +154,7 @@ function computeSummaryForDays(
   }
 
   const totalWorkingDays = Math.max(0, weekdays - holidays)
-
-  let completedTasks = 0
-  let inProgressTasks = 0
-  let onHoldTasks = 0
-  let blockedTasks = 0
-  let pendingTasks = 0
-
-  for (const task of tasks) {
-    const s = task.status.toLowerCase()
-    if (s === 'completed' || s === 'done') {
-      completedTasks += 1
-    } else if (s === 'in progress') {
-      inProgressTasks += 1
-    } else if (s === 'hold' || s === 'on hold') {
-      onHoldTasks += 1
-      pendingTasks += 1
-    } else if (s === 'blocked') {
-      blockedTasks += 1
-      pendingTasks += 1
-    } else {
-      pendingTasks += 1
-    }
-  }
+  const taskCounts = countStatusBreakdown(tasks)
 
   return {
     totalWorkingDays,
@@ -154,11 +162,11 @@ function computeSummaryForDays(
     leaveDays,
     holidays,
     totalTasks: tasks.length,
-    completedTasks,
-    inProgressTasks,
-    pendingTasks,
-    onHoldTasks,
-    blockedTasks,
+    completedTasks: taskCounts.completed,
+    inProgressTasks: taskCounts.inProgress,
+    pendingTasks: taskCounts.pending,
+    onHoldTasks: taskCounts.onHold,
+    blockedTasks: taskCounts.blocked,
   }
 }
 
@@ -330,50 +338,11 @@ export function buildAttendanceDistribution(
     }
   }
 
-  return Array.from(counts.entries()).map(([name, value]) => {
-    const color =
-      options.find((o) => o.label.toLowerCase() === name.toLowerCase())?.color ?? '#64748b'
-    return { name, value, color }
-  })
-}
-
-export function buildTaskStatusDistribution(
-  tasks: TaskRecord[],
-  options: DropdownOption[],
-): DistributionSlice[] {
-  const counts = new Map<string, number>()
-  for (const task of tasks) {
-    counts.set(task.status, (counts.get(task.status) ?? 0) + 1)
-  }
-
-  return Array.from(counts.entries()).map(([name, value]) => {
-    const color =
-      options.find((o) => o.label.toLowerCase() === name.toLowerCase())?.color ?? '#64748b'
-    return { name, value, color }
-  })
-}
-
-export function buildTicketBreakdown(tasks: TaskRecord[]): TicketSummaryRow[] {
-  const map = new Map<string, TicketSummaryRow>()
-
-  for (const task of tasks) {
-    const key = task.ticket_id?.trim() || 'No Ticket ID'
-    const existing = map.get(key)
-    const isCompleted = task.status.toLowerCase() === 'completed'
-    if (existing) {
-      existing.total += 1
-      if (isCompleted) existing.completed += 1
-    } else {
-      map.set(key, {
-        ticketId: key,
-        total: 1,
-        completed: isCompleted ? 1 : 0,
-        latestTitle: task.title,
-      })
-    }
-  }
-
-  return Array.from(map.values()).sort((a, b) => b.total - a.total)
+  return Array.from(counts.entries()).map(([name, value]) => ({
+    name,
+    value,
+    color: findOptionColor(options, name),
+  }))
 }
 
 export function buildUniqueMonthlyTickets(tasks: TaskRecord[]): UniqueTicketReportRow[] {
@@ -509,12 +478,8 @@ export function buildTicketsByType(
 
   return orderedTypes.map((type) => {
     const tickets = byType.get(type) ?? []
-    const color =
-      taskTypeOptions.find((o) => o.label.toLowerCase() === type.toLowerCase())?.color ?? '#64748b'
-    const completedCount = tickets.filter((t) => {
-      const s = t.status.toLowerCase()
-      return s === 'completed' || s === 'done'
-    }).length
+    const color = findOptionColor(taskTypeOptions, type)
+    const completedCount = tickets.filter((t) => isCompletedStatus(t.status)).length
 
     return {
       type,
@@ -528,39 +493,17 @@ export function buildTicketsByType(
 export function computeUniqueTicketStats(
   uniqueTickets: UniqueTicketReportRow[],
 ): UniqueTicketStats {
-  let completedTickets = 0
-  let inProgressTickets = 0
-  let pendingTickets = 0
-  let onHoldTickets = 0
-  let blockedTickets = 0
-
-  for (const ticket of uniqueTickets) {
-    const s = ticket.status.toLowerCase()
-    if (s === 'completed' || s === 'done') {
-      completedTickets += 1
-    } else if (s === 'in progress') {
-      inProgressTickets += 1
-    } else if (s === 'hold' || s === 'on hold') {
-      onHoldTickets += 1
-      pendingTickets += 1
-    } else if (s === 'blocked') {
-      blockedTickets += 1
-      pendingTickets += 1
-    } else {
-      pendingTickets += 1
-    }
-  }
-
+  const counts = countStatusBreakdown(uniqueTickets)
   const totalTickets = uniqueTickets.length
-  const completionRate = totalTickets > 0 ? Math.round((completedTickets / totalTickets) * 100) : 0
+  const completionRate = totalTickets > 0 ? Math.round((counts.completed / totalTickets) * 100) : 0
 
   return {
     totalTickets,
-    completedTickets,
-    inProgressTickets,
-    pendingTickets,
-    onHoldTickets,
-    blockedTickets,
+    completedTickets: counts.completed,
+    inProgressTickets: counts.inProgress,
+    pendingTickets: counts.pending,
+    onHoldTickets: counts.onHold,
+    blockedTickets: counts.blocked,
     completionRate,
   }
 }
@@ -575,23 +518,80 @@ export function buildProjectDistribution(
     const name = ticket.projectName?.trim() || 'Unassigned'
     const entry = map.get(name) ?? { value: 0, completed: 0 }
     entry.value += 1
-    const s = ticket.status.toLowerCase()
-    if (s === 'completed' || s === 'done') {
+    if (isCompletedStatus(ticket.status)) {
       entry.completed += 1
     }
     map.set(name, entry)
   }
 
   return Array.from(map.entries())
-    .map(([name, counts]) => {
-      const color =
-        projectOptions.find((o) => o.label.toLowerCase() === name.toLowerCase())?.color ?? '#64748b'
-      return {
-        name,
-        value: counts.value,
-        completed: counts.completed,
-        color,
-      }
-    })
+    .map(([name, counts]) => ({
+      name,
+      value: counts.value,
+      completed: counts.completed,
+      color: findOptionColor(projectOptions, name),
+    }))
     .sort((a, b) => b.value - a.value)
+}
+
+interface LabelPrPoint {
+  name: string
+  tickets: number
+  completed: number
+  prs: number
+}
+
+interface LabelPrSummary {
+  items: LabelPrPoint[]
+  totalFrontendPrs: number
+  totalBackendPrs: number
+  totalPrs: number
+}
+
+export function buildLabelAndPrDistribution(
+  uniqueTickets: UniqueTicketReportRow[],
+): LabelPrSummary {
+  const bucketMap = new Map<string, LabelPrPoint>()
+  let totalFrontendPrs = 0
+  let totalBackendPrs = 0
+
+  const ensureBucket = (name: string): LabelPrPoint => {
+    const existing = bucketMap.get(name)
+    if (existing) return existing
+    const created: LabelPrPoint = { name, tickets: 0, completed: 0, prs: 0 }
+    bucketMap.set(name, created)
+    return created
+  }
+
+  for (const ticket of uniqueTickets) {
+    const isCompleted = isCompletedStatus(ticket.status)
+    const feCount = ticket.frontendPrUrls.length
+    const beCount = ticket.backendPrUrls.length
+    totalFrontendPrs += feCount
+    totalBackendPrs += beCount
+
+    const labels = ticket.labels.length > 0 ? ticket.labels : ['Unlabeled']
+    for (const rawLabel of labels) {
+      const label = rawLabel.trim() || 'Unlabeled'
+      const bucket = ensureBucket(label)
+      bucket.tickets += 1
+      if (isCompleted) bucket.completed += 1
+      const lower = label.toLowerCase()
+      if (lower === 'frontend') {
+        bucket.prs += feCount
+      } else if (lower === 'backend') {
+        bucket.prs += beCount
+      } else if (lower === 'unlabeled') {
+        bucket.prs += feCount + beCount
+      }
+    }
+  }
+
+  const items = Array.from(bucketMap.values()).sort((a, b) => b.tickets - a.tickets)
+  return {
+    items,
+    totalFrontendPrs,
+    totalBackendPrs,
+    totalPrs: totalFrontendPrs + totalBackendPrs,
+  }
 }

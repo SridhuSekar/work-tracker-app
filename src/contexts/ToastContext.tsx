@@ -11,7 +11,7 @@ import {
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react'
 import { cn } from '@/utils/cn'
 
-export type ToastVariant = 'success' | 'error' | 'info'
+type ToastVariant = 'success' | 'error' | 'info'
 
 interface ToastItem {
   id: string

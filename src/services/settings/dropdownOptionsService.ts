@@ -1,7 +1,7 @@
 import { supabase } from '@/config/supabase'
 import type { DefaultOptionSeed, DropdownCategory, DropdownOption } from '@/types/database'
 
-export const DEFAULT_DROPDOWN_OPTIONS: DefaultOptionSeed[] = [
+const DEFAULT_DROPDOWN_OPTIONS: DefaultOptionSeed[] = [
   { category: 'attendance', label: 'Worked', color: '#3b82f6', sort_order: 1, is_default: true },
   { category: 'attendance', label: 'Work From Home', color: '#1d4ed8', sort_order: 2, is_default: false },
   { category: 'attendance', label: 'Sick Leave', color: '#f97316', sort_order: 3, is_default: false },
@@ -21,7 +21,7 @@ export const DEFAULT_DROPDOWN_OPTIONS: DefaultOptionSeed[] = [
   { category: 'task_type', label: 'Sub Task', color: '#14b8a6', sort_order: 5, is_default: false },
 ]
 
-export async function fetchDropdownOptions(userId: string): Promise<DropdownOption[]> {
+async function fetchDropdownOptions(userId: string): Promise<DropdownOption[]> {
   const { data, error } = await supabase
     .from('user_dropdown_options')
     .select('*')

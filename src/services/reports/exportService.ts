@@ -1,10 +1,11 @@
 import { format } from 'date-fns'
 import type { jsPDF as JsPdfType } from 'jspdf'
-import type {
-  DashboardSummary,
-  DistributionSlice,
-  TicketTypeGroup,
-  UniqueTicketReportRow,
+import {
+  computeUniqueTicketStats,
+  type DashboardSummary,
+  type DistributionSlice,
+  type TicketTypeGroup,
+  type UniqueTicketReportRow,
 } from '@/services/reports/reportUtils'
 import type { AttendanceRecord, TaskRecord } from '@/types/database'
 import { htmlToPlainText } from '@/utils/richText'
@@ -170,6 +171,8 @@ export async function exportReportToPdf(payload: ExportPayload) {
     willDrawPage: handleWillDrawPage,
   })
 
+  const ticketStats = computeUniqueTicketStats(payload.uniqueTickets)
+
   autoTable(doc, {
     startY: 28,
     head: [
@@ -178,7 +181,7 @@ export async function exportReportToPdf(payload: ExportPayload) {
         'Days Worked',
         'Leave Days',
         'Holidays',
-        'Total Tasks',
+        'Total Tickets',
         'Completed',
         'In Progress',
         'On Hold',
@@ -191,11 +194,11 @@ export async function exportReportToPdf(payload: ExportPayload) {
         payload.summary.daysWorked,
         payload.summary.leaveDays,
         payload.summary.holidays,
-        payload.summary.totalTasks,
-        payload.summary.completedTasks,
-        payload.summary.inProgressTasks,
-        payload.summary.onHoldTasks,
-        payload.summary.blockedTasks,
+        ticketStats.totalTickets,
+        ticketStats.completedTickets,
+        ticketStats.inProgressTickets,
+        ticketStats.onHoldTickets,
+        ticketStats.blockedTickets,
       ],
     ],
     ...baseTableTheme(9),

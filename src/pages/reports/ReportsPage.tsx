@@ -55,7 +55,10 @@ export default function ReportsPage() {
   const uniqueTickets = useMemo(() => buildUniqueMonthlyTickets(tasks), [tasks])
 
   const taskStatusSummary = useMemo(
-    () => buildUniqueStatusDistribution(uniqueTickets, taskStatusOptions),
+    () =>
+      buildUniqueStatusDistribution(uniqueTickets, taskStatusOptions).filter(
+        (item) => item.value > 0,
+      ),
     [uniqueTickets, taskStatusOptions],
   )
 

@@ -1,11 +1,11 @@
 import { supabase } from '@/config/supabase'
 import type { TaskAttachment } from '@/types/database'
 
-export const GROWTH_SHEET_BUCKET = 'growth-sheet'
-export const MAX_ATTACHMENT_BYTES = 1 * 1024 * 1024 // 1 MB
+const GROWTH_SHEET_BUCKET = 'growth-sheet'
+const MAX_ATTACHMENT_BYTES = 1 * 1024 * 1024 // 1 MB
 export const SUPABASE_STORAGE_QUOTA_BYTES = 1024 * 1024 * 1024 // 1 GB (Supabase Free Tier)
 export const SUPABASE_DB_QUOTA_BYTES = 500 * 1024 * 1024 // 500 MB (Supabase Free Tier)
-export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
 
 export function formatStorageBytes(bytes: number): string {
   if (bytes <= 0) return '0 B'

@@ -24,7 +24,7 @@ const ALLOWED_TAGS = new Set([
 
 const HTML_TAG_REGEX = /<\/?(?:p|br|strong|b|em|i|u|s|ul|ol|li|a|code|pre|blockquote|h[1-6]|div|span)\b[^>]*>/i
 
-export function isHtmlContent(value: string): boolean {
+function isHtmlContent(value: string): boolean {
   return HTML_TAG_REGEX.test(value)
 }
 

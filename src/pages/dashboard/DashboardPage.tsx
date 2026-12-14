@@ -13,8 +13,6 @@ import {
   Sparkles,
 } from 'lucide-react'
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -38,6 +36,7 @@ import { useGrowthSheet } from '@/hooks/useGrowthSheet'
 import {
   buildAttendanceDistribution,
   buildDailyChartData,
+  buildLabelAndPrDistribution,
   buildProjectDistribution,
   buildTicketsByType,
   buildUniqueMonthlyTickets,
@@ -183,6 +182,11 @@ export default function DashboardPage() {
   const projectDist = useMemo(
     () => buildProjectDistribution(uniqueTickets, projectOptions),
     [uniqueTickets, projectOptions],
+  )
+
+  const labelPrStats = useMemo(
+    () => buildLabelAndPrDistribution(uniqueTickets),
+    [uniqueTickets],
   )
 
   const loading = sheetLoading || optLoading
@@ -334,16 +338,16 @@ export default function DashboardPage() {
 
       {/* Summary Cards */}
       {loading ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+            <Skeleton key={i} className="h-20 w-full rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4">
           {statCards.map(({ label, value, sub, icon: Icon }) => (
             <Card key={label}>
-              <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-4">
+              <CardContent className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3">
                 <div className="min-w-0">
                   <p className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">
                     {label}
@@ -366,72 +370,82 @@ export default function DashboardPage() {
 
       {/* Charts */}
       {loading ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-80 w-full rounded-xl" />
+            <Skeleton key={i} className="h-72 w-full rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {/* 1. Activity Trend Area Chart */}
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+          {/* 1. Productivity Overview Stacked Bar Chart */}
           <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
-              <div className="space-y-1">
+            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
+              <div className="space-y-0.5">
                 <CardTitle className="text-base">
                   {scopeMode === 'yearly'
-                    ? 'Monthly Work Activity Trend'
+                    ? 'Monthly Productivity Overview'
                     : trendMode === 'weekly'
-                      ? 'Weekly Work Activity Trend'
-                      : 'Daily Work Activity Trend'}
+                      ? 'Weekly Productivity Overview'
+                      : 'Daily Productivity Overview'}
                 </CardTitle>
-                <CardDescription className="text-[13px]">
-                  Daily logged entries vs completed across {periodLabel}
+                <CardDescription className="text-xs">
+                  {scopeMode === 'yearly'
+                    ? 'Status breakdown of entries per month'
+                    : trendMode === 'weekly'
+                      ? 'Status breakdown of entries per week'
+                      : 'Status breakdown of entries per day'}
                 </CardDescription>
               </div>
               {renderTrendToggle()}
             </CardHeader>
-            <CardContent className="h-72">
+            <CardContent className="h-60 pb-2.5">
               {tasks.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   No tasks recorded for {periodLabel}.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%" debounce={220}>
-                  <AreaChart data={trendData}>
-                    <defs>
-                      <linearGradient id="gradTotalTasks" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.28} />
-                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="gradCompletedTasks" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
+                  <BarChart data={trendData} margin={{ top: 6, right: 6, bottom: 0, left: -12 }}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="dayLabel" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="dayLabel" height={20} tickMargin={4} tick={{ fontSize: 11 }} />
+                    <YAxis width={32} allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip {...CHART_TOOLTIP_PROPS} />
-                    <Legend />
-                    <Area
-                      type="monotone"
-                      dataKey="totalTasks"
-                      name="Entries Logged"
-                      stroke="#3b82f6"
-                      strokeWidth={2}
-                      fillOpacity={1}
-                      fill="url(#gradTotalTasks)"
+                    <Legend
+                      height={20}
+                      wrapperStyle={{ fontSize: '12px', paddingTop: '2px', lineHeight: '16px' }}
                     />
-                    <Area
-                      type="monotone"
+                    <Bar
                       dataKey="completedTasks"
                       name="Completed"
-                      stroke="#10b981"
-                      strokeWidth={2}
-                      fillOpacity={1}
-                      fill="url(#gradCompletedTasks)"
+                      stackId="a"
+                      fill="#10b981"
                     />
-                  </AreaChart>
+                    <Bar
+                      dataKey="inProgressTasks"
+                      name="In Progress"
+                      stackId="a"
+                      fill="#3b82f6"
+                    />
+                    <Bar
+                      dataKey="onHoldTasks"
+                      name="Hold"
+                      stackId="a"
+                      fill="#f59e0b"
+                    />
+                    <Bar
+                      dataKey="blockedTasks"
+                      name="Blocked"
+                      stackId="a"
+                      fill="#ef4444"
+                    />
+                    <Bar
+                      dataKey="otherTasks"
+                      name="Other"
+                      stackId="a"
+                      fill="#94a3b8"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
                 </ResponsiveContainer>
               )}
             </CardContent>
@@ -439,25 +453,25 @@ export default function DashboardPage() {
 
           {/* 2. Attendance Distribution Donut + Breakdown */}
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-2">
               <CardTitle className="text-base">
                 {scopeMode === 'yearly'
                   ? 'Yearly Attendance Distribution'
                   : 'Monthly Attendance Distribution'}
               </CardTitle>
-              <CardDescription className="text-[13px]">
+              <CardDescription className="text-xs">
                 {totalAttendanceDays} recorded {totalAttendanceDays === 1 ? 'day' : 'days'} in{' '}
                 {periodLabel}
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-72">
+            <CardContent className="h-60">
               {attendanceDist.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   No attendance entries recorded for {periodLabel}.
                 </div>
               ) : (
-                <div className="grid h-full grid-cols-1 items-center gap-3 sm:grid-cols-2">
-                  <div className="relative h-52 sm:h-full">
+                <div className="grid h-full grid-cols-1 items-center gap-2.5 sm:grid-cols-2">
+                  <div className="relative h-48 sm:h-full">
                     <ResponsiveContainer width="100%" height="100%" debounce={220}>
                       <PieChart>
                         <Pie
@@ -466,8 +480,8 @@ export default function DashboardPage() {
                           nameKey="name"
                           cx="50%"
                           cy="50%"
-                          innerRadius={52}
-                          outerRadius={82}
+                          innerRadius={48}
+                          outerRadius={76}
                           paddingAngle={3}
                         >
                           {attendanceDist.map((entry) => (
@@ -514,24 +528,24 @@ export default function DashboardPage() {
 
           {/* 3. Tickets by Status */}
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-2">
               <CardTitle className="text-base">Tickets by Status</CardTitle>
-              <CardDescription className="text-[13px]">
+              <CardDescription className="text-xs">
                 {ticketStats.totalTickets}{' '}
                 {ticketStats.totalTickets === 1 ? 'ticket' : 'tickets'} grouped by latest status
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-72">
+            <CardContent className="h-60 pb-2.5">
               {uniqueTickets.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   No tickets recorded for {periodLabel}.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%" debounce={220}>
-                  <BarChart data={ticketStatusDist}>
+                  <BarChart data={ticketStatusDist} margin={{ top: 6, right: 6, bottom: 0, left: -12 }}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <XAxis dataKey="name" height={22} tickMargin={4} tick={{ fontSize: 11 }} />
+                    <YAxis width={32} allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip {...CHART_TOOLTIP_PROPS} />
                     <Bar dataKey="value" name="Tickets" radius={[6, 6, 0, 0]}>
                       {ticketStatusDist.map((entry) => (
@@ -546,23 +560,23 @@ export default function DashboardPage() {
 
           {/* 4. Tickets by Category */}
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-2">
               <CardTitle className="text-base">Tickets by Category</CardTitle>
-              <CardDescription className="text-[13px]">
+              <CardDescription className="text-xs">
                 Tickets grouped by ticket type in {periodLabel}
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-72">
+            <CardContent className="h-60 pb-2.5">
               {ticketTypeDist.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   No tickets recorded for {periodLabel}.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%" debounce={220}>
-                  <BarChart data={ticketTypeDist} layout="vertical" margin={{ left: 12, right: 16 }}>
+                  <BarChart data={ticketTypeDist} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <YAxis type="category" dataKey="name" width={92} tick={{ fontSize: 11 }} />
+                    <XAxis type="number" height={22} allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <YAxis type="category" dataKey="name" width={82} tick={{ fontSize: 11 }} />
                     <Tooltip {...CHART_TOOLTIP_PROPS} />
                     <Bar dataKey="value" name="Tickets" radius={[0, 6, 6, 0]}>
                       {ticketTypeDist.map((entry) => (
@@ -575,28 +589,63 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
 
-          {/* 5. Project Workload Breakdown */}
+          {/* 5. Engineering Focus & PR Delivery */}
           <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <FolderKanban className="h-4 w-4 text-primary" />
-                <span>Project Workload</span>
-              </CardTitle>
-              <CardDescription className="text-[13px]">
-                Tickets and completion progress per project
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Engineering Focus &amp; PR Delivery</CardTitle>
+              <CardDescription className="text-xs">
+                {labelPrStats.totalPrs} total {labelPrStats.totalPrs === 1 ? 'PR' : 'PRs'} (
+                {labelPrStats.totalFrontendPrs} FE · {labelPrStats.totalBackendPrs} BE) across{' '}
+                {uniqueTickets.length} {uniqueTickets.length === 1 ? 'ticket' : 'tickets'}
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-72 overflow-y-auto">
-              {projectDist.length === 0 ? (
+            <CardContent className="h-60 pb-2.5">
+              {labelPrStats.items.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   No tickets recorded for {periodLabel}.
                 </div>
               ) : (
-                <div className="space-y-3">
+                <ResponsiveContainer width="100%" height="100%" debounce={220}>
+                  <BarChart data={labelPrStats.items} margin={{ top: 6, right: 6, bottom: 0, left: -12 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                    <XAxis dataKey="name" height={20} tickMargin={4} tick={{ fontSize: 11 }} />
+                    <YAxis width={32} allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <Tooltip {...CHART_TOOLTIP_PROPS} />
+                    <Legend
+                      height={20}
+                      wrapperStyle={{ fontSize: '12px', paddingTop: '2px', lineHeight: '16px' }}
+                    />
+                    <Bar dataKey="tickets" name="Tickets" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="completed" name="Completed" fill="#10b981" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="prs" name="PRs Raised" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* 6. Project Workload Breakdown */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FolderKanban className="h-4 w-4 text-primary" />
+                <span>Project Workload</span>
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Tickets and completion progress per project
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="max-h-60 overflow-y-auto">
+              {projectDist.length === 0 ? (
+                <div className="flex h-44 items-center justify-center text-sm text-muted-foreground">
+                  No tickets recorded for {periodLabel}.
+                </div>
+              ) : (
+                <div className="space-y-2">
                   {projectDist.map((proj) => {
                     const pct = proj.value > 0 ? Math.round((proj.completed / proj.value) * 100) : 0
                     return (
-                      <div key={proj.name} className="space-y-1.5 rounded-lg border p-3">
+                      <div key={proj.name} className="space-y-1.5 rounded-lg border px-3 py-2">
                         <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="inline-flex items-center gap-2 font-medium truncate">
                             <ProjectIcon color={proj.color} className="h-3.5 w-3.5 shrink-0" />
@@ -621,77 +670,6 @@ export default function DashboardPage() {
                     )
                   })}
                 </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* 6. Productivity Overview Stacked Bar Chart */}
-          <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-3">
-              <div className="space-y-1">
-                <CardTitle className="text-base">
-                  {scopeMode === 'yearly'
-                    ? 'Monthly Productivity Overview'
-                    : trendMode === 'weekly'
-                      ? 'Weekly Productivity Overview'
-                      : 'Daily Productivity Overview'}
-                </CardTitle>
-                <CardDescription className="text-[13px]">
-                  {scopeMode === 'yearly'
-                    ? 'Status breakdown of entries per month'
-                    : trendMode === 'weekly'
-                      ? 'Status breakdown of entries per week'
-                      : 'Status breakdown of entries per day'}
-                </CardDescription>
-              </div>
-              {renderTrendToggle()}
-            </CardHeader>
-            <CardContent className="h-72">
-              {tasks.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  No tasks recorded for {periodLabel}.
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%" debounce={220}>
-                  <BarChart data={trendData}>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="dayLabel" tick={{ fontSize: 11 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
-                    <Tooltip {...CHART_TOOLTIP_PROPS} />
-                    <Legend />
-                    <Bar
-                      dataKey="completedTasks"
-                      name="Completed"
-                      stackId="a"
-                      fill="#10b981"
-                    />
-                    <Bar
-                      dataKey="inProgressTasks"
-                      name="In Progress"
-                      stackId="a"
-                      fill="#3b82f6"
-                    />
-                    <Bar
-                      dataKey="onHoldTasks"
-                      name="Hold"
-                      stackId="a"
-                      fill="#f59e0b"
-                    />
-                    <Bar
-                      dataKey="blockedTasks"
-                      name="Blocked"
-                      stackId="a"
-                      fill="#ef4444"
-                    />
-                    <Bar
-                      dataKey="otherTasks"
-                      name="Other"
-                      stackId="a"
-                      fill="#94a3b8"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
               )}
             </CardContent>
           </Card>
