@@ -252,15 +252,15 @@ function TaskFormContent({
 
   return (
     <>
-      <DialogHeader className="shrink-0 border-b px-6 py-4 pr-12">
-          <DialogTitle>{task ? 'Edit Task' : 'Add Task'}</DialogTitle>
-          <DialogDescription>
+      <DialogHeader className="shrink-0 space-y-1 border-b px-4 py-3 pr-10 sm:px-6 sm:py-4 sm:pr-12">
+          <DialogTitle className="text-base sm:text-lg">{task ? 'Edit Task' : 'Add Task'}</DialogTitle>
+          <DialogDescription className="text-xs sm:text-sm">
             Record ticket details, action item, status, comments, and screenshots.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="flex min-h-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3 sm:space-y-4 sm:px-6 sm:py-4">
           {formError && (
             <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {formError}
@@ -571,16 +571,18 @@ function TaskFormContent({
           </div>
           </div>
 
-          <DialogFooter className="shrink-0 gap-2 border-t bg-muted/20 px-6 py-3.5">
+          <DialogFooter className="grid shrink-0 grid-cols-2 gap-2 border-t bg-muted/20 px-4 py-2.5 sm:flex sm:justify-end sm:px-6 sm:py-3.5">
             <Button
               type="button"
               variant="outline"
+              size="sm"
+              className="h-9 sm:px-4"
               onClick={() => onOpenChange(false)}
               disabled={submitting}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={submitting}>
+            <Button type="submit" size="sm" className="h-9 sm:px-4" disabled={submitting}>
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{task ? 'Save Changes' : 'Add Task'}</span>
             </Button>
