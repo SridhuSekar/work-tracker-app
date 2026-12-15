@@ -22,6 +22,7 @@ import {
   Search,
   Settings2,
   SlidersHorizontal,
+  StickyNote,
   Trash2,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -30,6 +31,7 @@ import { CopyLinkButton } from '@/components/common/CopyLinkButton'
 import { HighlightText } from '@/components/common/HighlightText'
 import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
+import { MonthlyNotesDialog } from '@/components/growth-sheet/MonthlyNotesDialog'
 import { StatusPill } from '@/components/growth-sheet/StatusPill'
 import { TaskDetailDialog } from '@/components/growth-sheet/TaskDetailDialog'
 import { TaskFormDialog } from '@/components/growth-sheet/TaskFormDialog'
@@ -52,11 +54,19 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/contexts/AuthContext'
 import { useMonthContext } from '@/contexts/MonthContext'
+import { useToast } from '@/contexts/ToastContext'
 import { useDropdownOptions } from '@/hooks/useDropdownOptions'
 import { useGrowthSheet } from '@/hooks/useGrowthSheet'
 import { TASK_LABEL_OPTIONS, type TaskInput } from '@/services/tasks/tasksService'
-import type { AttendanceRecord, DropdownCategory, DropdownOption, TaskRecord } from '@/types/database'
+import type {
+  AttendanceRecord,
+  DropdownCategory,
+  DropdownOption,
+  MonthlyNote,
+  TaskRecord,
+} from '@/types/database'
 import { cn } from '@/utils/cn'
 import { getTaskPrUrls } from '@/utils/prUrls'
 import { htmlToPlainText } from '@/utils/richText'
@@ -71,6 +81,8 @@ const UNSET_ATTENDANCE_VALUE = '__unset__'
 
 export default function GrowthSheetPage() {
   const { month, year } = useMonthContext()
+  const { profile, updatePreferences } = useAuth()
+  const { showToast } = useToast()
   const navigate = useNavigate()
 
   const {
@@ -118,9 +130,75 @@ export default function GrowthSheetPage() {
   const [viewingTask, setViewingTask] = useState<TaskRecord | null>(null)
   const [deletingTask, setDeletingTask] = useState<TaskRecord | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
   const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>(() => ({
     [format(new Date(), 'yyyy-MM-dd')]: true,
   }))
+
+  const activeMonthDate = useMemo(() => new Date(year, month, 1), [year, month])
+  const activeMonthKey = useMemo(() => format(activeMonthDate, 'yyyy-MM'), [activeMonthDate])
+  const activeMonthLabel = useMemo(() => format(activeMonthDate, 'MMMM yyyy'), [activeMonthDate])
+  const monthNotes = useMemo(
+    () => profile?.preferences?.monthly_notes?.[activeMonthKey] ?? [],
+    [profile?.preferences?.monthly_notes, activeMonthKey],
+  )
+
+  const handleSaveMonthNote = useCallback(
+    async ({ id, ticketId, content }: { id?: string; ticketId: string; content: string }) => {
+      const nowIso = new Date().toISOString()
+      const existingMap = { ...(profile?.preferences?.monthly_notes ?? {}) }
+      const currentList = existingMap[activeMonthKey] ?? []
+
+      const nextList: MonthlyNote[] = id
+        ? currentList.map((item) =>
+            item.id === id
+              ? { ...item, ticket_id: ticketId || null, content, updated_at: nowIso }
+              : item,
+          )
+        : [
+            {
+              id: crypto.randomUUID(),
+              ticket_id: ticketId || null,
+              content,
+              created_at: nowIso,
+              updated_at: nowIso,
+            },
+            ...currentList,
+          ]
+
+      existingMap[activeMonthKey] = nextList
+      try {
+        await updatePreferences({ monthly_notes: existingMap })
+        showToast({ title: id ? 'Note updated' : 'Note added', variant: 'success' })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to save note'
+        showToast({ title: 'Could not save note', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [activeMonthKey, profile?.preferences?.monthly_notes, showToast, updatePreferences],
+  )
+
+  const handleDeleteMonthNote = useCallback(
+    async (id: string) => {
+      const existingMap = { ...(profile?.preferences?.monthly_notes ?? {}) }
+      const nextList = (existingMap[activeMonthKey] ?? []).filter((item) => item.id !== id)
+      if (nextList.length === 0) {
+        delete existingMap[activeMonthKey]
+      } else {
+        existingMap[activeMonthKey] = nextList
+      }
+      try {
+        await updatePreferences({ monthly_notes: existingMap })
+        showToast({ title: 'Note deleted', variant: 'info' })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to delete note'
+        showToast({ title: 'Could not delete note', description: msg, variant: 'error' })
+        throw err
+      }
+    },
+    [activeMonthKey, profile?.preferences?.monthly_notes, showToast, updatePreferences],
+  )
 
   const daysInMonth = useMemo(() => {
     if (startDateFilter && endDateFilter) {
@@ -373,6 +451,21 @@ export default function GrowthSheetPage() {
               <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />
             )}
             <span>{allVisibleExpanded ? 'Collapse All' : 'Expand All'}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
+            onClick={() => setNotesOpen(true)}
+          >
+            <StickyNote className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span>Notes</span>
+            {monthNotes.length > 0 && (
+              <span className="rounded-full bg-primary/15 px-1.5 py-0 text-[10px] font-semibold text-primary">
+                {monthNotes.length}
+              </span>
+            )}
           </Button>
           <Button
             type="button"
@@ -656,6 +749,15 @@ export default function GrowthSheetPage() {
         onEdit={openEditTask}
         onDuplicate={(t) => void duplicateTask(t)}
         onDelete={setDeletingTask}
+      />
+
+      <MonthlyNotesDialog
+        open={notesOpen}
+        onOpenChange={setNotesOpen}
+        monthLabel={activeMonthLabel}
+        notes={monthNotes}
+        onSaveNote={handleSaveMonthNote}
+        onDeleteNote={handleDeleteMonthNote}
       />
 
       <ConfirmDialog

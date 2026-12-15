@@ -22,7 +22,11 @@ const ALLOWED_TAGS = new Set([
   'span',
 ])
 
-const HTML_TAG_REGEX = /<\/?(?:p|br|strong|b|em|i|u|s|ul|ol|li|a|code|pre|blockquote|h[1-6]|div|span)\b[^>]*>/i
+const HTML_TAG_REGEX =
+  /<\/?(?:p|br|strong|b|em|i|u|s|ul|ol|li|a|code|pre|blockquote|h[1-6]|div|span|font)\b[^>]*>/i
+
+const SAFE_COLOR_REGEX =
+  /^(#[0-9a-f]{3,6}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i
 
 function isHtmlContent(value: string): boolean {
   return HTML_TAG_REGEX.test(value)
@@ -37,14 +41,21 @@ function escapeHtml(text: string): string {
 }
 
 function wrapWithFormatting(node: Node, el: Element, doc: Document): Node {
-  const style = (el.getAttribute('style') ?? '').toLowerCase()
+  const style = el.getAttribute('style') ?? ''
+  const lowerStyle = style.toLowerCase()
   let current: Node = node
 
   const isBold =
-    /font-weight\s*:\s*(bold|[6-9]00)/.test(style) &&
-    !/font-weight\s*:\s*(normal|400)/.test(style)
-  const isItalic = /font-style\s*:\s*italic/.test(style)
-  const isUnderline = /text-decoration[^;]*underline/.test(style)
+    /font-weight\s*:\s*(bold|[6-9]00)/.test(lowerStyle) &&
+    !/font-weight\s*:\s*(normal|400)/.test(lowerStyle)
+  const isItalic = /font-style\s*:\s*italic/.test(lowerStyle)
+  const isUnderline = /text-decoration[^;]*underline/.test(lowerStyle)
+
+  const fontAttrColor =
+    el.tagName.toLowerCase() === 'font' ? el.getAttribute('color')?.trim() : undefined
+  const styleColor = style.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i)?.[1]?.trim()
+  const rawColor = fontAttrColor || styleColor
+  const safeColor = rawColor && SAFE_COLOR_REGEX.test(rawColor) ? rawColor : null
 
   if (isBold) {
     const strong = doc.createElement('strong')
@@ -60,6 +71,16 @@ function wrapWithFormatting(node: Node, el: Element, doc: Document): Node {
     const u = doc.createElement('u')
     u.appendChild(current)
     current = u
+  }
+  if (safeColor) {
+    if (current.nodeType === Node.ELEMENT_NODE && current.nodeName.toLowerCase() === 'span') {
+      ;(current as HTMLElement).style.color = safeColor
+    } else {
+      const span = doc.createElement('span')
+      span.style.color = safeColor
+      span.appendChild(current)
+      current = span
+    }
   }
   return current
 }
@@ -153,7 +174,7 @@ export function toEditorHtml(value: string): string {
     return sanitizeRichHtml(value)
   }
 
-  const lines = value.split(/\r?\n/)
+  const lines = value.replace(/&nbsp;/gi, ' ').split(/\r?\n/)
   const out: string[] = []
   let i = 0
 

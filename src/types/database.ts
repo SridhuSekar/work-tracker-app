@@ -1,5 +1,13 @@
 export type DropdownCategory = 'attendance' | 'task_status' | 'task_type' | 'project'
 
+export interface MonthlyNote {
+  id: string
+  ticket_id?: string | null
+  content: string
+  created_at: string
+  updated_at: string
+}
+
 export interface UserPreferences {
   accent_color?: string
   theme?: 'light' | 'dark' | 'system'
@@ -11,6 +19,7 @@ export interface UserPreferences {
   default_task_type?: string
   default_project?: string
   default_labels?: string[]
+  monthly_notes?: Record<string, MonthlyNote[]>
 }
 
 export interface Profile {

@@ -1,24 +1,53 @@
-import { useEffect, useRef } from 'react'
-import { Bold, Italic, List, ListOrdered } from 'lucide-react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { Bold, Italic, List, ListOrdered, RotateCcw, Underline } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { cn } from '@/utils/cn'
 import { sanitizeRichHtml, toEditorHtml } from '@/utils/richText'
+
+const TEXT_COLOR_PRESETS = [
+  { label: 'Red', value: '#ef4444' },
+  { label: 'Orange', value: '#f97316' },
+  { label: 'Amber', value: '#f59e0b' },
+  { label: 'Yellow', value: '#eab308' },
+  { label: 'Green', value: '#22c55e' },
+  { label: 'Emerald', value: '#10b981' },
+  { label: 'Teal', value: '#14b8a6' },
+  { label: 'Cyan', value: '#06b6d4' },
+  { label: 'Blue', value: '#3b82f6' },
+  { label: 'Indigo', value: '#6366f1' },
+  { label: 'Purple', value: '#a855f7' },
+  { label: 'Pink', value: '#ec4899' },
+  { label: 'Slate', value: '#64748b' },
+  { label: 'Light Gray', value: '#cbd5e1' },
+  { label: 'White', value: '#ffffff' },
+  { label: 'Black', value: '#000000' },
+]
 
 interface RichTextEditorProps {
   value: string
   onChange: (value: string) => void
   placeholder?: string
   minHeightClass?: string
+  focusKey?: number
 }
 
-export function RichTextEditor({
+export const RichTextEditor = memo(function RichTextEditor({
   value,
   onChange,
   placeholder,
   minHeightClass = 'min-h-[110px]',
+  focusKey,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const isInternalChange = useRef(false)
+  const savedRangeRef = useRef<Range | null>(null)
+  const [activeTextColor, setActiveTextColor] = useState('#000000')
+  const [colorMenuOpen, setColorMenuOpen] = useState(false)
 
   useEffect(() => {
     const el = editorRef.current
@@ -33,20 +62,77 @@ export function RichTextEditor({
     }
   }, [value])
 
-  const emitChange = () => {
+  useEffect(() => {
+    if (!focusKey) return
+    requestAnimationFrame(() => {
+      const el = editorRef.current
+      if (!el) return
+      el.focus()
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      range.collapse(false)
+      const sel = window.getSelection()
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+    })
+  }, [focusKey])
+
+  const saveSelection = useCallback(() => {
+    const sel = window.getSelection()
+    const el = editorRef.current
+    if (!sel || sel.rangeCount === 0 || !el) return
+    const range = sel.getRangeAt(0)
+    if (el.contains(range.commonAncestorContainer)) {
+      savedRangeRef.current = range.cloneRange()
+    }
+  }, [])
+
+  const restoreSelection = useCallback(() => {
+    const el = editorRef.current
+    el?.focus()
+    const range = savedRangeRef.current
+    if (!range) return
+    const sel = window.getSelection()
+    sel?.removeAllRanges()
+    sel?.addRange(range)
+  }, [])
+
+  const emitChange = useCallback(() => {
     const el = editorRef.current
     if (!el) return
     const text = (el.textContent ?? '').trim()
     const html = el.innerHTML
     isInternalChange.current = true
     onChange(text === '' && !/<(ul|ol|li|img)\b/i.test(html) ? '' : html)
-  }
+  }, [onChange])
 
-  const runCommand = (command: 'bold' | 'italic' | 'insertUnorderedList' | 'insertOrderedList') => {
-    editorRef.current?.focus()
-    document.execCommand(command, false)
+  const runCommand = useCallback(
+    (command: 'bold' | 'italic' | 'underline' | 'insertUnorderedList' | 'insertOrderedList') => {
+      editorRef.current?.focus()
+      document.execCommand(command, false)
+      emitChange()
+    },
+    [emitChange],
+  )
+
+  const applyTextColor = useCallback(
+    (color: string) => {
+      restoreSelection()
+      document.execCommand('styleWithCSS', false, 'true')
+      document.execCommand('foreColor', false, color)
+      setActiveTextColor(color)
+      setColorMenuOpen(false)
+      emitChange()
+    },
+    [emitChange, restoreSelection],
+  )
+
+  const resetTextColor = useCallback(() => {
+    restoreSelection()
+    document.execCommand('removeFormat', false)
+    setColorMenuOpen(false)
     emitChange()
-  }
+  }, [emitChange, restoreSelection])
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     const html = e.clipboardData.getData('text/html')
@@ -92,6 +178,87 @@ export function RichTextEditor({
             <Italic className="h-3.5 w-3.5" />
           </button>
         </AppTooltip>
+        <AppTooltip content="Underline (Ctrl+U)">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => runCommand('underline')}
+            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="Underline"
+          >
+            <Underline className="h-3.5 w-3.5" />
+          </button>
+        </AppTooltip>
+        <div className="mx-1 h-4 w-px bg-border" />
+        <DropdownMenu
+          open={colorMenuOpen}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen) saveSelection()
+            setColorMenuOpen(nextOpen)
+          }}
+        >
+          <AppTooltip content="Text color">
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  saveSelection()
+                }}
+                className="flex cursor-pointer flex-col items-center justify-center rounded px-1.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                aria-label="Text color"
+              >
+                <span className="text-xs font-bold leading-none">A</span>
+                <span
+                  className="mt-0.5 h-1 w-3.5 rounded-full"
+                  style={{ backgroundColor: activeTextColor }}
+                />
+              </button>
+            </DropdownMenuTrigger>
+          </AppTooltip>
+          <DropdownMenuContent align="start" className="w-48 p-2.5">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-medium text-muted-foreground">Font Color</span>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={resetTextColor}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-8 gap-1">
+                {TEXT_COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    title={preset.label}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => applyTextColor(preset.value)}
+                    className={cn(
+                      'h-4 w-4 cursor-pointer rounded-xs border border-border/80 transition-transform hover:scale-110',
+                      activeTextColor.toLowerCase() === preset.value.toLowerCase() &&
+                        'ring-2 ring-primary ring-offset-1',
+                    )}
+                    style={{ backgroundColor: preset.value }}
+                    aria-label={`Color ${preset.label}`}
+                  />
+                ))}
+              </div>
+              <label className="mt-2.5 flex cursor-pointer items-center justify-between rounded-md border px-2 py-1 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground">
+                <span>Custom color</span>
+                <input
+                  type="color"
+                  value={activeTextColor}
+                  onChange={(e) => applyTextColor(e.target.value)}
+                  className="h-4 w-6 cursor-pointer border-0 bg-transparent p-0"
+                  aria-label="Custom text color"
+                />
+              </label>
+            </DropdownMenuContent>
+        </DropdownMenu>
         <div className="mx-1 h-4 w-px bg-border" />
         <AppTooltip content="Bulleted list">
           <button
@@ -128,6 +295,8 @@ export function RichTextEditor({
           contentEditable
           suppressContentEditableWarning
           onInput={emitChange}
+          onMouseUp={saveSelection}
+          onKeyUp={saveSelection}
           onPaste={handlePaste}
           className={cn(
             'max-h-72 w-full overflow-y-auto px-3 py-2.5 text-sm leading-relaxed outline-none break-words',
@@ -141,4 +310,4 @@ export function RichTextEditor({
       </div>
     </div>
   )
-}
+})

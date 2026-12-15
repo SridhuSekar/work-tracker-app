@@ -239,9 +239,28 @@
   animation: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes note-expand {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-note-expand {
+  display: grid;
+  animation: note-expand 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-page-enter,
-  .animate-toast-in {
+  .animate-toast-in,
+  .animate-note-expand {
     animation-duration: 0ms !important;
   }
 
