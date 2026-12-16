@@ -336,7 +336,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Configured Clients</CardDescription>
@@ -850,26 +850,39 @@ export default function AdminPage() {
               )}
             </div>
 
-            <DialogFooter className="shrink-0 gap-2 border-t px-6 py-4 sm:justify-between">
+            <DialogFooter className="shrink-0 gap-2 border-t px-4 py-2.5 sm:flex-row sm:justify-between sm:px-6 sm:py-3">
               <Button
                 type="button"
                 variant="outline"
+                size="sm"
+                className="h-8 min-w-[84px] px-3 text-xs"
                 onClick={handleTestFormConnection}
                 disabled={testing || !form.supabase_url || !form.supabase_anon_key}
               >
                 {testing ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Wifi className="mr-2 h-4 w-4" />
+                  <Wifi className="mr-1.5 h-3.5 w-3.5" />
                 )}
                 Test Connection
               </Button>
-              <div className="flex gap-2">
-                <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 min-w-[84px] px-3 text-xs"
+                  onClick={() => setDialogOpen(false)}
+                >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving}>
-                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="h-8 min-w-[84px] px-3 text-xs"
+                  disabled={saving}
+                >
+                  {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                   {editing ? 'Save Changes' : 'Add Client'}
                 </Button>
               </div>
@@ -888,12 +901,23 @@ export default function AdminPage() {
               Their own Supabase project and data will not be deleted.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+          <DialogFooter className="shrink-0 flex-row justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 min-w-[84px] px-3 text-xs"
+              onClick={() => setDeleteTarget(null)}
+            >
               Cancel
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button
+              variant="destructive"
+              size="sm"
+              className="h-8 min-w-[84px] px-3 text-xs"
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              {deleting && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
               Remove Mapping
             </Button>
           </DialogFooter>

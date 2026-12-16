@@ -193,58 +193,45 @@ export default function DashboardPage() {
   const periodLabel =
     scopeMode === 'yearly' ? `${year}` : format(new Date(year, month, 1), 'MMMM yyyy')
 
-  const attendanceRate =
-    summary.totalWorkingDays > 0
-      ? Math.round((summary.daysWorked / summary.totalWorkingDays) * 100)
-      : 0
-
   const statCards = [
     {
       label: 'Total Working Days',
       value: summary.totalWorkingDays,
-      sub: 'Weekdays in period',
       icon: CalendarDays,
     },
     {
       label: 'Days Worked',
       value: summary.daysWorked,
-      sub: `${attendanceRate}% of working days`,
       icon: CalendarCheck2,
     },
     {
       label: 'Leave Days',
       value: summary.leaveDays,
-      sub: summary.leaveDays === 1 ? '1 day recorded' : `${summary.leaveDays} days recorded`,
       icon: CalendarOff,
     },
     {
       label: 'Holidays',
       value: summary.holidays,
-      sub: 'Non-working holidays',
       icon: Palmtree,
     },
     {
       label: 'Total Tickets',
       value: ticketStats.totalTickets,
-      sub: `${tasks.length} daily ${tasks.length === 1 ? 'entry' : 'entries'}`,
       icon: ListChecks,
     },
     {
       label: 'Completed Tickets',
       value: ticketStats.completedTickets,
-      sub: `${ticketStats.completionRate}% completion rate`,
       icon: CheckCircle2,
     },
     {
       label: 'In-Progress Tickets',
       value: ticketStats.inProgressTickets,
-      sub: 'Currently active',
       icon: Clock,
     },
     {
       label: 'Pending / Blocked',
       value: ticketStats.pendingTickets,
-      sub: `${ticketStats.onHoldTickets} on hold · ${ticketStats.blockedTickets} blocked`,
       icon: Sparkles,
     },
   ]
@@ -252,14 +239,21 @@ export default function DashboardPage() {
   const renderTrendToggle = () => {
     if (scopeMode === 'yearly') return null
     return (
-      <div className="inline-flex shrink-0 rounded-md border bg-background p-0.5">
+      <div className="relative inline-grid shrink-0 grid-cols-2 rounded-md border bg-background p-0.5">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded bg-primary shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            trendMode === 'weekly' ? 'translate-x-full' : 'translate-x-0',
+          )}
+        />
         <button
           type="button"
           onClick={() => setTrendMode('monthly')}
           className={cn(
-            'rounded px-2 py-0.5 text-[11px] font-medium transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer',
+            'relative z-10 cursor-pointer rounded px-2 py-0.5 text-center text-[11px] font-medium transition-colors duration-200',
             trendMode === 'monthly'
-              ? 'bg-primary text-primary-foreground shadow-xs'
+              ? 'text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -269,9 +263,9 @@ export default function DashboardPage() {
           type="button"
           onClick={() => setTrendMode('weekly')}
           className={cn(
-            'rounded px-2 py-0.5 text-[11px] font-medium transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer',
+            'relative z-10 cursor-pointer rounded px-2 py-0.5 text-center text-[11px] font-medium transition-colors duration-200',
             trendMode === 'weekly'
-              ? 'bg-primary text-primary-foreground shadow-xs'
+              ? 'text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -282,7 +276,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Dashboard</h1>
@@ -293,14 +287,21 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex h-9 items-center rounded-lg border bg-background p-1">
+          <div className="relative inline-grid h-9 grid-cols-2 items-center rounded-lg border bg-background p-1">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-md bg-primary shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                scopeMode === 'yearly' ? 'translate-x-full' : 'translate-x-0',
+              )}
+            />
             <button
               type="button"
               onClick={() => setScopeMode('monthly')}
               className={cn(
-                'inline-flex h-full items-center rounded-md px-2.5 text-xs font-medium transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer',
+                'relative z-10 inline-flex h-full cursor-pointer items-center justify-center rounded-md px-2.5 text-xs font-medium transition-colors duration-200',
                 scopeMode === 'monthly'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  ? 'text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -310,9 +311,9 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setScopeMode('yearly')}
               className={cn(
-                'inline-flex h-full items-center rounded-md px-2.5 text-xs font-medium transition-all duration-200 ease-out active:scale-[0.97] cursor-pointer',
+                'relative z-10 inline-flex h-full cursor-pointer items-center justify-center rounded-md px-2.5 text-xs font-medium transition-colors duration-200',
                 scopeMode === 'yearly'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  ? 'text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -340,12 +341,12 @@ export default function DashboardPage() {
       {loading ? (
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-20 w-full rounded-xl" />
+            <Skeleton key={i} className="h-16 w-full rounded-xl" />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-4">
-          {statCards.map(({ label, value, sub, icon: Icon }) => (
+          {statCards.map(({ label, value, icon: Icon }) => (
             <Card key={label}>
               <CardContent className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3">
                 <div className="min-w-0">
@@ -354,9 +355,6 @@ export default function DashboardPage() {
                   </p>
                   <p className="mt-0.5 text-base font-bold tracking-tight sm:mt-1 sm:text-xl">
                     {value}
-                  </p>
-                  <p className="mt-0.5 truncate text-[10px] text-muted-foreground sm:text-[11px]">
-                    {sub}
                   </p>
                 </div>
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary sm:h-10 sm:w-10">
@@ -595,8 +593,9 @@ export default function DashboardPage() {
               <CardTitle className="text-base">Engineering Focus &amp; PR Delivery</CardTitle>
               <CardDescription className="text-xs">
                 {labelPrStats.totalPrs} total {labelPrStats.totalPrs === 1 ? 'PR' : 'PRs'} (
-                {labelPrStats.totalFrontendPrs} FE · {labelPrStats.totalBackendPrs} BE) across{' '}
-                {uniqueTickets.length} {uniqueTickets.length === 1 ? 'ticket' : 'tickets'}
+                {labelPrStats.totalFrontendPrs} Frontend · {labelPrStats.totalBackendPrs} Backend)
+                {' '}across {uniqueTickets.length}{' '}
+                {uniqueTickets.length === 1 ? 'ticket' : 'tickets'}
               </CardDescription>
             </CardHeader>
             <CardContent className="h-60 pb-2.5">

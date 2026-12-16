@@ -571,19 +571,24 @@ function TaskFormContent({
           </div>
           </div>
 
-          <DialogFooter className="grid shrink-0 grid-cols-2 gap-2 border-t bg-muted/20 px-4 py-2.5 sm:flex sm:justify-end sm:px-6 sm:py-3.5">
+          <DialogFooter className="grid shrink-0 grid-cols-2 gap-2 border-t bg-muted/20 px-4 py-2.5 sm:flex sm:justify-end sm:px-6 sm:py-3">
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-9 sm:px-4"
+              className="h-8 min-w-[84px] px-3 text-xs"
               onClick={() => onOpenChange(false)}
               disabled={submitting}
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" className="h-9 sm:px-4" disabled={submitting}>
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            <Button
+              type="submit"
+              size="sm"
+              className="h-8 min-w-[84px] px-3 text-xs"
+              disabled={submitting}
+            >
+              {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{task ? 'Save Changes' : 'Add Task'}</span>
             </Button>
           </DialogFooter>

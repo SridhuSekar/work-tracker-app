@@ -1,6 +1,5 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { MainLoader } from '@/components/common/MainLoader'
 import { useTheme } from '@/contexts/ThemeContext'
 import { Header } from '@/layouts/Header'
 import { Sidebar } from '@/layouts/Sidebar'
@@ -44,11 +43,9 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header onMenuClick={handleOpenSidebar} />
         <main ref={mainRef} className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-6 sm:py-4">
-          <Suspense fallback={<MainLoader label="Loading page..." />}>
-            <div key={pathname} className="animate-page-enter min-w-0 w-full">
-              <Outlet />
-            </div>
-          </Suspense>
+          <div key={pathname} className="animate-page-enter min-w-0 w-full">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

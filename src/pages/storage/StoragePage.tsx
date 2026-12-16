@@ -355,7 +355,7 @@ export default function StoragePage() {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Storage &amp; DB Manager</h1>
@@ -470,14 +470,21 @@ export default function StoragePage() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex self-start rounded-lg border bg-muted/30 p-0.5">
+            <div className="relative inline-grid grid-cols-2 self-start rounded-lg border bg-muted/30 p-0.5">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-background shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                  activeTab === 'database' ? 'translate-x-full' : 'translate-x-0',
+                )}
+              />
               <button
                 type="button"
                 onClick={() => setActiveTab('files')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+                  'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-200',
                   activeTab === 'files'
-                    ? 'bg-background text-foreground shadow-xs'
+                    ? 'text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -488,9 +495,9 @@ export default function StoragePage() {
                 type="button"
                 onClick={() => setActiveTab('database')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+                  'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-200',
                   activeTab === 'database'
-                    ? 'bg-background text-foreground shadow-xs'
+                    ? 'text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -536,7 +543,7 @@ export default function StoragePage() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-3">
           {activeTab === 'database' && dbBreakdown.length > 0 && (
             <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
               {dbBreakdown.map((row) => (

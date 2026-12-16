@@ -387,7 +387,7 @@ export default function SettingsPage() {
     profile?.avatar_url ?? (user?.user_metadata?.avatar_url as string | undefined) ?? null
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Settings</h1>
@@ -402,7 +402,7 @@ export default function SettingsPage() {
         </AppTooltip>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm sm:text-base">Profile &amp; Google Account</CardTitle>
@@ -410,7 +410,7 @@ export default function SettingsPage() {
               Synced from your Google OAuth session.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             <div className="flex items-center gap-3">
               {avatarUrl ? (
                 <img

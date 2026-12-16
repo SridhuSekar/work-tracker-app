@@ -35,10 +35,12 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="pt-1">{description}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="shrink-0 gap-2 bg-muted/20 px-6 py-3.5">
+        <DialogFooter className="shrink-0 flex-row justify-end gap-2 bg-muted/20 px-4 py-2.5 sm:px-6 sm:py-3">
           <Button
             type="button"
             variant="outline"
+            size="sm"
+            className="h-8 min-w-[84px] px-3 text-xs"
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
@@ -47,10 +49,12 @@ export function ConfirmDialog({
           <Button
             type="button"
             variant="destructive"
+            size="sm"
+            className="h-8 min-w-[84px] px-3 text-xs"
             onClick={onConfirm}
             disabled={loading}
           >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>{confirmLabel}</span>
           </Button>
         </DialogFooter>

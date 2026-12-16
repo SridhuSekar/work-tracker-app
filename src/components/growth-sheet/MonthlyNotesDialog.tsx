@@ -264,7 +264,7 @@ export const MonthlyNotesDialog = memo(function MonthlyNotesDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         onInteractOutside={(e) => e.preventDefault()}
-        className="flex max-h-[90vh] w-[min(94vw,72rem)] max-w-none flex-col gap-0 overflow-hidden p-0"
+        className="flex h-[88vh] max-h-[88vh] w-[min(94vw,72rem)] max-w-none flex-col gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="shrink-0 space-y-1 border-b px-4 py-3 pr-10 sm:px-6 sm:py-4 sm:pr-12">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -300,7 +300,7 @@ export const MonthlyNotesDialog = memo(function MonthlyNotesDialog({
           </div>
         </DialogHeader>
 
-        <div className="min-h-[360px] flex-1 overflow-y-auto px-4 py-3 sm:min-h-[440px] sm:px-6 sm:py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
           <div
             aria-hidden={!composerOpen}
             className={`grid transition-[grid-template-rows,opacity,margin] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -381,7 +381,7 @@ export const MonthlyNotesDialog = memo(function MonthlyNotesDialog({
           </div>
 
           {notes.length === 0 && !composerOpen ? (
-            <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed p-6 text-center sm:min-h-[400px]">
+            <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed p-6 text-center">
               <span className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-muted/60 text-muted-foreground">
                 <StickyNote className="h-5 w-5" />
               </span>
@@ -417,13 +417,13 @@ export const MonthlyNotesDialog = memo(function MonthlyNotesDialog({
           )}
         </div>
 
-        <DialogFooter className="shrink-0 border-t bg-muted/20 px-4 py-2.5 sm:px-6 sm:py-3">
+        <DialogFooter className="shrink-0 flex-row justify-end border-t bg-muted/20 px-4 py-2.5 sm:px-6 sm:py-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => handleOpenChange(false)}
-            className="h-8 px-3 text-xs sm:h-9 sm:px-4 sm:text-sm"
+            className="h-8 min-w-[84px] px-3 text-xs"
           >
             Close
           </Button>

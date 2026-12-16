@@ -151,20 +151,20 @@ export default function GrowthSheetPage() {
 
       const nextList: MonthlyNote[] = id
         ? currentList.map((item) =>
-            item.id === id
-              ? { ...item, ticket_id: ticketId || null, content, updated_at: nowIso }
-              : item,
-          )
+          item.id === id
+            ? { ...item, ticket_id: ticketId || null, content, updated_at: nowIso }
+            : item,
+        )
         : [
-            {
-              id: crypto.randomUUID(),
-              ticket_id: ticketId || null,
-              content,
-              created_at: nowIso,
-              updated_at: nowIso,
-            },
-            ...currentList,
-          ]
+          {
+            id: crypto.randomUUID(),
+            ticket_id: ticketId || null,
+            content,
+            created_at: nowIso,
+            updated_at: nowIso,
+          },
+          ...currentList,
+        ]
 
       existingMap[activeMonthKey] = nextList
       try {
@@ -422,16 +422,16 @@ export default function GrowthSheetPage() {
   }, [loading, month, year])
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Growth Sheet</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">
             {startDateFilter && endDateFilter
               ? `${format(new Date(`${startDateFilter}T00:00:00`), 'MMM dd, yyyy')} – ${format(
-                  new Date(`${endDateFilter}T00:00:00`),
-                  'MMM dd, yyyy',
-                )}`
+                new Date(`${endDateFilter}T00:00:00`),
+                'MMM dd, yyyy',
+              )}`
               : format(new Date(year, month, 1), 'MMMM yyyy')}{' '}
             — Daily attendance, action items, and ticket logs.
           </p>
@@ -533,125 +533,125 @@ export default function GrowthSheetPage() {
               )}
             >
               <div className="grid w-full grid-cols-2 gap-2 pt-2 sm:grid-cols-3 lg:flex lg:w-auto lg:flex-wrap lg:items-center lg:pt-0">
-            <Select value={projectFilter} onValueChange={setProjectFilter}>
-              <SelectTrigger className="h-8 w-full text-xs lg:w-[130px]">
-                <SelectValue placeholder="Project" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_PROJECTS_VALUE}>All Projects</SelectItem>
-                {projectOptions.map((opt) => (
-                  <SelectItem key={opt.id} value={opt.label}>
-                    <span className="inline-flex min-w-0 max-w-full items-center gap-2">
-                      <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{opt.label}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <Select value={projectFilter} onValueChange={setProjectFilter}>
+                  <SelectTrigger className="h-8 w-full text-xs lg:w-[130px]">
+                    <SelectValue placeholder="Project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_PROJECTS_VALUE}>All Projects</SelectItem>
+                    {projectOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.label}>
+                        <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+                          <ProjectIcon color={opt.color} className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{opt.label}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="h-8 w-full text-xs lg:w-[120px]">
-                <SelectValue placeholder="Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_TYPES_VALUE}>All Types</SelectItem>
-                {taskTypeOptions.map((opt) => (
-                  <SelectItem key={opt.id} value={opt.label}>
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: opt.color }}
-                      />
-                      {opt.label}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <Select value={typeFilter} onValueChange={setTypeFilter}>
+                  <SelectTrigger className="h-8 w-full text-xs lg:w-[120px]">
+                    <SelectValue placeholder="Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_TYPES_VALUE}>All Types</SelectItem>
+                    {taskTypeOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.label}>
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: opt.color }}
+                          />
+                          {opt.label}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-8 w-full text-xs lg:w-[125px]">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_STATUS_VALUE}>All Statuses</SelectItem>
-                {taskStatusOptions.map((opt) => (
-                  <SelectItem key={opt.id} value={opt.label}>
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: opt.color }}
-                      />
-                      {opt.label}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="h-8 w-full text-xs lg:w-[125px]">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_STATUS_VALUE}>All Statuses</SelectItem>
+                    {taskStatusOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.label}>
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: opt.color }}
+                          />
+                          {opt.label}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-            <Select value={labelFilter} onValueChange={setLabelFilter}>
-              <SelectTrigger className="h-8 w-full text-xs lg:w-[115px]">
-                <SelectValue placeholder="Label" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_LABELS_VALUE}>All Labels</SelectItem>
-                {TASK_LABEL_OPTIONS.map((label) => (
-                  <SelectItem key={label} value={label}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <Select value={labelFilter} onValueChange={setLabelFilter}>
+                  <SelectTrigger className="h-8 w-full text-xs lg:w-[115px]">
+                    <SelectValue placeholder="Label" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_LABELS_VALUE}>All Labels</SelectItem>
+                    {TASK_LABEL_OPTIONS.map((label) => (
+                      <SelectItem key={label} value={label}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-            <Select value={attendanceFilter} onValueChange={setAttendanceFilter}>
-              <SelectTrigger className="h-8 w-full text-xs lg:w-[135px]">
-                <SelectValue placeholder="Attendance" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_ATTENDANCE_VALUE}>All Attendance</SelectItem>
-                <SelectItem value={UNSET_ATTENDANCE_VALUE}>Not Set</SelectItem>
-                {attendanceOptions.map((opt) => (
-                  <SelectItem key={opt.id} value={opt.label}>
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: opt.color }}
-                      />
-                      {opt.label}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <Select value={attendanceFilter} onValueChange={setAttendanceFilter}>
+                  <SelectTrigger className="h-8 w-full text-xs lg:w-[135px]">
+                    <SelectValue placeholder="Attendance" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_ATTENDANCE_VALUE}>All Attendance</SelectItem>
+                    <SelectItem value={UNSET_ATTENDANCE_VALUE}>Not Set</SelectItem>
+                    {attendanceOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.label}>
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: opt.color }}
+                          />
+                          {opt.label}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-            <div className="flex w-full items-center gap-1.5 sm:w-auto">
-              <DateRangePicker
-                startDate={startDateFilter}
-                endDate={endDateFilter}
-                defaultMonth={month}
-                defaultYear={year}
-                onChange={(start, end) => {
-                  setStartDateFilter(start)
-                  setEndDateFilter(end)
-                }}
-                className="w-full sm:w-auto"
-              />
-              {hasActiveFilters && (
-                <AppTooltip content="Clear filters">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 shrink-0"
-                    onClick={clearFilters}
-                    aria-label="Clear filters"
-                  >
-                    <FilterX className="h-3.5 w-3.5" />
-                  </Button>
-                </AppTooltip>
-              )}
-            </div>
+                <div className="flex w-full items-center gap-1.5 sm:w-auto">
+                  <DateRangePicker
+                    startDate={startDateFilter}
+                    endDate={endDateFilter}
+                    defaultMonth={month}
+                    defaultYear={year}
+                    onChange={(start, end) => {
+                      setStartDateFilter(start)
+                      setEndDateFilter(end)
+                    }}
+                    className="w-full sm:w-auto"
+                  />
+                  {hasActiveFilters && (
+                    <AppTooltip content="Clear filters">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 shrink-0"
+                        onClick={clearFilters}
+                        aria-label="Clear filters"
+                      >
+                        <FilterX className="h-3.5 w-3.5" />
+                      </Button>
+                    </AppTooltip>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -950,6 +950,8 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
     setExpandedTasks((prev) => ({ ...prev, [taskId]: !prev[taskId] }))
   }
 
+  const weekendOptionColor = getOptionColor('attendance', 'Weekend')
+
   return (
     <div className="space-y-2">
       {visibleDays.map((day) => {
@@ -960,11 +962,15 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
           statusCounts.set(t.status, (statusCounts.get(t.status) ?? 0) + 1)
         }
         const attendance = attendanceByDate.get(dateStr)
+        const attStatusLower = attendance?.status.trim().toLowerCase() ?? ''
+        const showTaskCountChip =
+          dayTasks.length > 0 ||
+          attStatusLower === 'worked' ||
+          attStatusLower === 'work from home'
         const weekend = isWeekend(day)
         const isWeekendDefault = weekend && !attendance
-        const weekendOptionColor = getOptionColor('attendance', 'Weekend')
         const highlightColor = attendance
-          ? attendance.status.toLowerCase() !== 'worked'
+          ? attStatusLower !== 'worked'
             ? getOptionColor('attendance', attendance.status)
             : null
           : isWeekendDefault
@@ -1126,13 +1132,13 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                       return (
                         <span
                           key={statusLabel}
-                          className="inline-flex items-center gap-1.5 rounded-full border bg-background/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                          className="inline-flex w-[104px] items-center justify-center gap-1.5 rounded-full border bg-background/60 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground"
                         >
                           <span
                             className="h-1.5 w-1.5 shrink-0 rounded-full"
                             style={{ backgroundColor: color }}
                           />
-                          <span>
+                          <span className="truncate">
                             {count} {statusLabel}
                           </span>
                         </span>
@@ -1140,13 +1146,14 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                     })}
                   </div>
                 )}
-                <span className="rounded-full bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:px-2 sm:text-[11px]">
-                  <span>{dayTasks.length}</span>
-                  <span className="hidden sm:inline">
-                    {' '}
-                    {dayTasks.length === 1 ? 'task' : 'tasks'}
+                {showTaskCountChip && (
+                  <span className="inline-flex w-6 items-center justify-center rounded-full bg-muted/60 py-0.5 text-[10px] font-medium tabular-nums text-muted-foreground sm:w-[62px] sm:text-[11px]">
+                    <span>{dayTasks.length}</span>
+                    <span className="hidden sm:inline">
+                      &nbsp;{dayTasks.length === 1 ? 'task' : 'tasks'}
+                    </span>
                   </span>
-                </span>
+                )}
                 <Button
                   type="button"
                   variant="ghost"

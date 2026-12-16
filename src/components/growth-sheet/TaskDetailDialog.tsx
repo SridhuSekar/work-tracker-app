@@ -216,18 +216,18 @@ export function TaskDetailDialog({
           </div>
         </div>
 
-        <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 sm:px-6 sm:py-3.5">
+        <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 sm:px-6 sm:py-3">
           <Button
             type="button"
             variant="destructive"
             size="sm"
-            className="h-8 px-2.5 text-xs sm:h-9 sm:px-3 sm:text-sm"
+            className="h-8 min-w-[84px] px-3 text-xs"
             onClick={() => {
               onOpenChange(false)
               onDelete(task)
             }}
           >
-            <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <Trash2 className="h-3.5 w-3.5" />
             <span>Delete</span>
           </Button>
           {(onDuplicate || onEdit) && (
@@ -237,13 +237,13 @@ export function TaskDetailDialog({
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="h-8 px-2.5 text-xs sm:h-9 sm:px-3 sm:text-sm"
+                  className="h-8 min-w-[84px] px-3 text-xs"
                   onClick={() => {
                     onOpenChange(false)
                     onDuplicate(task)
                   }}
                 >
-                  <Copy className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <Copy className="h-3.5 w-3.5" />
                   <span>Duplicate</span>
                 </Button>
               )}
@@ -251,13 +251,13 @@ export function TaskDetailDialog({
                 <Button
                   type="button"
                   size="sm"
-                  className="h-8 px-2.5 text-xs sm:h-9 sm:px-3 sm:text-sm"
+                  className="h-8 min-w-[84px] px-3 text-xs"
                   onClick={() => {
                     onOpenChange(false)
                     onEdit(task)
                   }}
                 >
-                  <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <Pencil className="h-3.5 w-3.5" />
                   <span>Edit</span>
                 </Button>
               )}
