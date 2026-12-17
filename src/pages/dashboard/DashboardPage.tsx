@@ -27,9 +27,11 @@ import {
 } from 'recharts'
 import { MonthYearSelector } from '@/components/common/MonthYearSelector'
 import { ProjectIcon } from '@/components/common/ProjectIcon'
+import { AdminOverviewCard } from '@/components/dashboard/AdminOverviewCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAuth } from '@/contexts/AuthContext'
 import { useMonthContext } from '@/contexts/MonthContext'
 import { useDropdownOptions } from '@/hooks/useDropdownOptions'
 import { useGrowthSheet } from '@/hooks/useGrowthSheet'
@@ -112,6 +114,7 @@ function DashboardChartTooltip({
 }
 
 export default function DashboardPage() {
+  const { isAdmin } = useAuth()
   const { month, year } = useMonthContext()
   const [scopeMode, setScopeMode] = useState<'monthly' | 'yearly'>('monthly')
   const [trendMode, setTrendMode] = useState<'monthly' | 'weekly'>('monthly')
@@ -336,6 +339,8 @@ export default function DashboardPage() {
           </Button>
         </div>
       )}
+
+      {isAdmin && <AdminOverviewCard />}
 
       {/* Summary Cards */}
       {loading ? (
