@@ -9,8 +9,17 @@ import { useAuth } from '@/contexts/AuthContext'
 import { getLandingPage } from '@/utils/preferences'
 
 export default function AccessPendingPage() {
-  const { session, user, loading, accessPending, authError, recheckTenantAccess, logout } =
-    useAuth()
+  const {
+    session,
+    user,
+    profile,
+    isAdmin,
+    loading,
+    accessPending,
+    authError,
+    recheckTenantAccess,
+    logout,
+  } = useAuth()
   const [checking, setChecking] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
 
@@ -23,7 +32,7 @@ export default function AccessPendingPage() {
   }
 
   if (!accessPending) {
-    return <Navigate to={getLandingPage()} replace />
+    return <Navigate to={getLandingPage(profile?.preferences?.landing_page, isAdmin)} replace />
   }
 
   const handleRecheck = async () => {

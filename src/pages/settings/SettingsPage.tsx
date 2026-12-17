@@ -38,7 +38,7 @@ import type { DropdownCategory, DropdownOption } from '@/types/database'
 import { cn } from '@/utils/cn'
 import {
   getLandingPage,
-  LANDING_PAGE_OPTIONS,
+  getLandingPageOptions,
   setLandingPage,
   type LandingPageRoute,
 } from '@/utils/preferences'
@@ -247,7 +247,7 @@ function parseCustomGradientColors(style: string): { start: string; end: string 
 }
 
 export default function SettingsPage() {
-  const { user, profile, updatePreferences } = useAuth()
+  const { user, profile, isAdmin, updatePreferences } = useAuth()
   const { showToast } = useToast()
   const {
     theme,
@@ -309,7 +309,7 @@ export default function SettingsPage() {
     () => getDefaultProject() ?? '__none__',
   )
   const [localLandingPage, setLocalLandingPage] = useState<LandingPageRoute>(() =>
-    getLandingPage(),
+    getLandingPage(undefined, isAdmin),
   )
 
   const dateFormat = profile?.preferences?.date_format ?? localDateFormat
@@ -323,8 +323,12 @@ export default function SettingsPage() {
     profile?.preferences?.default_project !== undefined
       ? profile.preferences.default_project
       : localDefaultProject
-  const landingPage =
+  const landingPageOptions = getLandingPageOptions(isAdmin)
+  const rawLandingPage =
     (profile?.preferences?.landing_page as LandingPageRoute | undefined) ?? localLandingPage
+  const landingPage = landingPageOptions.some((o) => o.value === rawLandingPage)
+    ? rawLandingPage
+    : '/dashboard'
 
   const syncPref = (partial: Record<string, unknown>) => {
     if (!profile) return
@@ -470,7 +474,7 @@ export default function SettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {LANDING_PAGE_OPTIONS.map((opt) => (
+                  {landingPageOptions.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
                     </SelectItem>

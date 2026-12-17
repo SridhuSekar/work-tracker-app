@@ -61,7 +61,11 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 function hydratePreferencesCache(prefs?: UserPreferences | null) {
   if (!prefs) return
-  if (prefs.landing_page) localStorage.setItem('growth-sheet-landing-page', prefs.landing_page)
+  if (prefs.landing_page) {
+    localStorage.setItem('growth-sheet-landing-page', prefs.landing_page)
+  } else {
+    localStorage.removeItem('growth-sheet-landing-page')
+  }
   if (prefs.date_format) localStorage.setItem('growth-sheet-date-format', prefs.date_format)
   if (prefs.default_month) localStorage.setItem('growth-sheet-default-month', prefs.default_month)
   if (prefs.default_task_type !== undefined)

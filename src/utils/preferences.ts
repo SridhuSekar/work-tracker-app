@@ -3,15 +3,24 @@ export const LANDING_PAGE_OPTIONS = [
   { value: '/growth-sheet', label: 'Growth Sheet' },
   { value: '/reports', label: 'Reports' },
   { value: '/settings', label: 'Settings' },
+  { value: '/admin', label: 'Admin', adminOnly: true },
 ] as const
 
 export type LandingPageRoute = (typeof LANDING_PAGE_OPTIONS)[number]['value']
 
 const LANDING_PAGE_STORAGE_KEY = 'growth-sheet-landing-page'
 
-export function getLandingPage(): LandingPageRoute {
+export function getLandingPageOptions(isAdmin = false) {
+  return LANDING_PAGE_OPTIONS.filter((o) => isAdmin || !('adminOnly' in o && o.adminOnly))
+}
+
+export function getLandingPage(preferred?: string | null, isAdmin = false): LandingPageRoute {
+  const allowed = getLandingPageOptions(isAdmin)
+  if (preferred && allowed.some((o) => o.value === preferred)) {
+    return preferred as LandingPageRoute
+  }
   const stored = localStorage.getItem(LANDING_PAGE_STORAGE_KEY)
-  if (LANDING_PAGE_OPTIONS.some((o) => o.value === stored)) {
+  if (allowed.some((o) => o.value === stored)) {
     return stored as LandingPageRoute
   }
   return '/dashboard'

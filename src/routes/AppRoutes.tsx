@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute'
 import { PublicOnlyRoute } from '@/components/auth/PublicOnlyRoute'
 import { MainLoader } from '@/components/common/MainLoader'
+import { useAuth } from '@/contexts/AuthContext'
 import { AppLayout } from '@/layouts/AppLayout'
 import AccessPendingPage from '@/pages/auth/AccessPendingPage'
 import LoginPage from '@/pages/auth/LoginPage'
@@ -40,7 +41,21 @@ function PageFallback() {
 }
 
 function LandingRedirect() {
-  return <Navigate to={getLandingPage()} replace />
+  const { session, profile, isAdmin, loading, accessPending } = useAuth()
+
+  if (loading) {
+    return <MainLoader label="Signing you in..." />
+  }
+
+  if (!session) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (accessPending) {
+    return <Navigate to="/access-pending" replace />
+  }
+
+  return <Navigate to={getLandingPage(profile?.preferences?.landing_page, isAdmin)} replace />
 }
 
 export function AppRoutes() {
