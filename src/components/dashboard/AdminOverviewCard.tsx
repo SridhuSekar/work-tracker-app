@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { ArrowRight, Database, ShieldCheck, UserCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
@@ -14,7 +14,7 @@ interface AdminStats {
   pendingRequests: number
 }
 
-export function AdminOverviewCard() {
+export const AdminOverviewCard = memo(function AdminOverviewCard() {
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -89,4 +89,4 @@ export function AdminOverviewCard() {
       </CardContent>
     </Card>
   )
-}
+})

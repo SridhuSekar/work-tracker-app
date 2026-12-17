@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CheckCircle2,
   Clock,
@@ -19,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
+import { ClientOnboardingGuide } from '@/components/admin/ClientOnboardingGuide'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -176,11 +177,7 @@ export default function AdminPage() {
     }
   }, [configs])
 
-  if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />
-  }
-
-  const openAddDialog = (prefill?: { email?: string; label?: string }) => {
+  const openAddDialog = useCallback((prefill?: { email?: string; label?: string }) => {
     setEditing(null)
     setForm({
       ...EMPTY_FORM,
@@ -189,6 +186,14 @@ export default function AdminPage() {
     })
     setTestResult(null)
     setDialogOpen(true)
+  }, [])
+
+  const handleOpenNewClient = useCallback(() => {
+    openAddDialog()
+  }, [openAddDialog])
+
+  if (!isAdmin) {
+    return <Navigate to="/dashboard" replace />
   }
 
   const handleDismissRequest = async (req: AccessRequest) => {
@@ -406,36 +411,7 @@ export default function AdminPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Client Onboarding Checklist</CardTitle>
-          <CardDescription>
-            For each new client account, complete these 3 steps before sharing the app URL:
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-3">
-          <div className="rounded-lg border p-3">
-            <p className="font-semibold text-foreground">1. Run Schema on Client DB</p>
-            <p className="mt-1">
-              In the client&apos;s Supabase SQL Editor, run{' '}
-              <code className="rounded bg-muted px-1 py-0.5">supabase/migrations/001_schema.sql</code>.
-            </p>
-          </div>
-          <div className="rounded-lg border p-3">
-            <p className="font-semibold text-foreground">2. Enable Google OAuth</p>
-            <p className="mt-1">
-              In their Supabase Authentication → URL Configuration, add{' '}
-              <code className="rounded bg-muted px-1 py-0.5">{window.location.origin}</code>.
-            </p>
-          </div>
-          <div className="rounded-lg border p-3">
-            <p className="font-semibold text-foreground">3. Register Email Mapping</p>
-            <p className="mt-1">
-              Add their Google email, Supabase URL, and Anon key below. Login auto-routes them.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <ClientOnboardingGuide onAddClient={handleOpenNewClient} />
 
       <Card>
         <CardHeader className="pb-3">
@@ -573,7 +549,14 @@ export default function AdminPage() {
                         <span className="font-semibold text-foreground">
                           {item.label || item.user_email}
                         </span>
-                        <Badge variant={item.is_active ? 'default' : 'secondary'}>
+                        <Badge
+                          variant="outline"
+                          className={
+                            item.is_active
+                              ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                              : 'border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                          }
+                        >
                           {item.is_active ? 'Active' : 'Paused'}
                         </Badge>
                         {HAS_DEMO_DB_PRESET &&
