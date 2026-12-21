@@ -409,10 +409,10 @@ export default function StoragePage() {
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-[96px] w-full rounded-xl sm:h-[108px]" />
+              <Skeleton key={i} className="h-24 w-full rounded-xl sm:h-27" />
             ))}
           </div>
-          <Skeleton className="h-[360px] w-full rounded-xl" />
+          <Skeleton className="h-90 w-full rounded-xl" />
         </>
       ) : (
         <>
@@ -546,7 +546,7 @@ export default function StoragePage() {
                       value={fileSortOrder}
                       onValueChange={(v) => setFileSortOrder(v as FileSortOrder)}
                     >
-                      <SelectTrigger className="h-8 w-full text-xs sm:w-[155px]">
+                      <SelectTrigger className="h-8 w-full text-xs sm:w-38.75">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -561,7 +561,7 @@ export default function StoragePage() {
                       value={taskSortOrder}
                       onValueChange={(v) => setTaskSortOrder(v as TaskSortOrder)}
                     >
-                      <SelectTrigger className="h-8 w-full text-xs sm:w-[155px]">
+                      <SelectTrigger className="h-8 w-full text-xs sm:w-38.75">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

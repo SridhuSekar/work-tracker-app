@@ -1013,7 +1013,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
               }}
               aria-expanded={!isCollapsed}
               className={cn(
-                'flex cursor-pointer select-none flex-nowrap items-center justify-between gap-1.5 px-2.5 py-2 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04] sm:gap-2.5 sm:px-3.5',
+                'flex cursor-pointer select-none flex-nowrap items-center justify-between gap-1.5 px-2.5 py-2 transition-colors hover:bg-black/3 dark:hover:bg-white/4 sm:gap-2.5 sm:px-3.5',
                 isCollapsed || dayTasks.length === 0 ? 'rounded-xl' : 'rounded-t-xl',
               )}
             >
@@ -1293,7 +1293,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                               >
                                 <AppTooltip
                                   content={isTaskExpanded ? undefined : task.title}
-                                  contentClassName="max-w-[70vw] whitespace-normal break-words"
+                                  contentClassName="max-w-[70vw] whitespace-normal wrap-break-word"
                                 >
                                   <button
                                     type="button"
@@ -1304,7 +1304,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                     className={cn(
                                       'max-w-full cursor-pointer text-left text-[13px] font-medium hover:text-primary hover:underline sm:text-[14px]',
                                       isTaskExpanded
-                                        ? 'whitespace-normal break-words leading-snug'
+                                        ? 'whitespace-normal wrap-break-word leading-snug'
                                         : 'truncate',
                                     )}
                                   >

@@ -16,7 +16,7 @@ export const FormattedText = memo(function FormattedText({
   return (
     <div
       className={cn(
-        'space-y-1.5 text-sm leading-relaxed break-words',
+        'space-y-1.5 text-sm leading-relaxed wrap-break-word',
         '[&_p]:my-1 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5',
         '[&_strong]:font-bold [&_b]:font-bold [&_em]:italic [&_i]:italic',
         '[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:opacity-80',

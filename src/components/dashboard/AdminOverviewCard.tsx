@@ -51,7 +51,7 @@ export const AdminOverviewCard = memo(function AdminOverviewCard() {
   if (!stats) return null
 
   return (
-    <Card className="border-primary/20 bg-primary/[0.03]">
+    <Card className="border-primary/20 bg-primary/3">
       <CardContent className="flex flex-col gap-2.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">

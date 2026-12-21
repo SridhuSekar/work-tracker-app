@@ -58,7 +58,7 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggleCollapse }: Si
       className={cn(
         'hidden h-dvh shrink-0 flex-col overflow-hidden border-r transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] lg:flex',
         resolvedBackground
-          ? 'border-black/10 bg-transparent dark:border-white/12'
+          ? 'not-dark:border-black/10 bg-transparent dark:border-white/12'
           : 'bg-card',
         collapsed ? 'w-16' : 'w-64',
       )}
@@ -66,19 +66,19 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggleCollapse }: Si
       <div
         className={cn(
           'flex h-16 shrink-0 items-center justify-between border-b px-4 transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-          resolvedBackground && 'border-black/10 dark:border-white/12',
+          resolvedBackground && 'not-dark:border-black/10 dark:border-white/12',
           collapsed && 'px-3.5',
         )}
       >
         <div
           className={cn(
             'flex items-center gap-2.5 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-            collapsed ? 'pointer-events-none max-w-0 opacity-0' : 'max-w-[180px] opacity-100',
+            collapsed ? 'pointer-events-none max-w-0 opacity-0' : 'max-w-45 opacity-100',
           )}
         >
           <AppLogo className="h-9 w-9 shrink-0" />
           <div>
-            <p className="text-[15px] font-bold leading-none tracking-tight text-slate-600 dark:text-slate-300">
+            <p className="text-[15px] font-bold leading-none tracking-tight not-dark:text-slate-600 dark:text-slate-300">
               Work Tracker
             </p>
             <p className="mt-1 text-xs font-semibold leading-none text-primary">Growth Sheet</p>
@@ -129,7 +129,7 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggleCollapse }: Si
                 <span
                   className={cn(
                     'truncate whitespace-nowrap transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                    collapsed ? 'max-w-0 opacity-0' : 'max-w-[160px] opacity-100',
+                    collapsed ? 'max-w-0 opacity-0' : 'max-w-40 opacity-100',
                   )}
                 >
                   {label}
@@ -143,7 +143,7 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggleCollapse }: Si
       <div
         className={cn(
           'shrink-0 overflow-hidden whitespace-nowrap border-t transition-[max-height,opacity,padding,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-          resolvedBackground && 'border-black/10 dark:border-white/12',
+          resolvedBackground && 'not-dark:border-black/10 dark:border-white/12',
           collapsed ? 'max-h-0 border-t-transparent py-0 opacity-0' : 'max-h-20 px-3 py-3.5 opacity-100',
         )}
       >

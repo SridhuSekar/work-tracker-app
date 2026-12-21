@@ -332,7 +332,7 @@ export default function DashboardPage() {
         <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between sm:p-4">
           <div className="flex min-w-0 items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <span className="break-words">{error}</span>
+            <span className="wrap-break-word">{error}</span>
           </div>
           <Button type="button" variant="outline" size="sm" className="w-fit shrink-0" onClick={() => void reload()}>
             Retry

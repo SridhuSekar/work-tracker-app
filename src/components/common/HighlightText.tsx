@@ -25,7 +25,7 @@ export const HighlightText = memo(function HighlightText({ text, query }: Highli
         part.toLowerCase() === lower ? (
           <mark
             key={idx}
-            className="rounded-xs bg-amber-300/60 px-0.5 text-foreground dark:bg-amber-400/30"
+            className="rounded-xs bg-amber-400/40 px-0.5 text-foreground"
           >
             {part}
           </mark>

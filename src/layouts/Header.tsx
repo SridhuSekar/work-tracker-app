@@ -85,8 +85,8 @@ export function Header({ className }: HeaderProps = {}) {
       className={cn(
         'sticky top-0 z-30 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b px-3 pt-[env(safe-area-inset-top)] sm:min-h-16 sm:px-6',
         resolvedBackground
-          ? 'border-black/10 bg-white/25 backdrop-blur-md dark:border-white/12 dark:bg-black/20'
-          : 'bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80',
+          ? 'not-dark:border-black/10 not-dark:bg-white/25 backdrop-blur-md dark:border-white/12 dark:bg-black/20'
+          : 'bg-card/95 backdrop-blur supports-backdrop-filter:bg-card/80',
         className,
       )}
     >
@@ -129,7 +129,7 @@ export function Header({ className }: HeaderProps = {}) {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-7 min-w-[116px] gap-1 px-1.5 text-xs font-medium sm:min-w-[136px] sm:gap-1.5 sm:px-2 sm:text-sm"
+                className="h-7 min-w-29 gap-1 px-1.5 text-xs font-medium sm:min-w-34 sm:gap-1.5 sm:px-2 sm:text-sm"
                 aria-label="Select month and year"
               >
                 <span>{activeMonthLabel}</span>

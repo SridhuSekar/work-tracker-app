@@ -299,7 +299,7 @@ export const RichTextEditor = memo(function RichTextEditor({
           onKeyUp={saveSelection}
           onPaste={handlePaste}
           className={cn(
-            'max-h-72 w-full overflow-y-auto px-3 py-2.5 text-sm leading-relaxed outline-none break-words',
+            'max-h-72 w-full overflow-y-auto px-3 py-2.5 text-sm leading-relaxed outline-none wrap-break-word',
             '[&_p]:my-1 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5',
             '[&_strong]:font-bold [&_b]:font-bold [&_em]:italic [&_i]:italic',
             '[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2',

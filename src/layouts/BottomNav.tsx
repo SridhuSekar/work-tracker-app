@@ -16,8 +16,8 @@ export const BottomNav = memo(function BottomNav() {
       className={cn(
         'z-30 shrink-0 border-t pb-[env(safe-area-inset-bottom)] lg:hidden',
         resolvedBackground
-          ? 'border-black/10 bg-white/75 backdrop-blur-md dark:border-white/12 dark:bg-black/50'
-          : 'bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85',
+          ? 'not-dark:border-black/10 not-dark:bg-white/75 backdrop-blur-md dark:border-white/12 dark:bg-black/50'
+          : 'bg-card/95 backdrop-blur supports-backdrop-filter:bg-card/85',
       )}
     >
       <div

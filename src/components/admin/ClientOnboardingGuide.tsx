@@ -425,7 +425,7 @@ export const ClientOnboardingGuide = memo(function ClientOnboardingGuide({
                   key={step.num}
                   className={cn(
                     'rounded-lg border p-3 transition-colors duration-200',
-                    done && 'border-emerald-500/30 bg-emerald-500/[0.04]',
+                    done && 'border-emerald-500/30 bg-emerald-500/4',
                   )}
                 >
                   <div className="flex items-start gap-2.5">
