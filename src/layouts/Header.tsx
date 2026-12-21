@@ -91,14 +91,9 @@ export function Header({ className }: HeaderProps = {}) {
       )}
     >
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0.5 hover:bg-accent lg:hidden"
-          aria-label="Go to home"
-        >
+        <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center p-0.5 lg:hidden">
           <AppLogo className="h-7 w-7" />
-        </button>
+        </div>
 
         {isReportsPage ? (
           <DateRangePicker
