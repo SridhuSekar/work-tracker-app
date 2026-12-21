@@ -1,0 +1,19 @@
+{
+  "name": "Work Tracker - Growth Sheet",
+  "short_name": "Growth Sheet",
+  "description": "Track your daily work, attendance, tasks, and reports.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090b",
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

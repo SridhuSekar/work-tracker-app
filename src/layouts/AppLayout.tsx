@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useTheme } from '@/contexts/ThemeContext'
+import { BottomNav } from '@/layouts/BottomNav'
 import { Header } from '@/layouts/Header'
 import { Sidebar } from '@/layouts/Sidebar'
 
@@ -10,7 +11,6 @@ export function AppLayout() {
   const { resolvedBackground } = useTheme()
   const { pathname } = useLocation()
   const mainRef = useRef<HTMLElement>(null)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true',
   )
@@ -25,8 +25,6 @@ export function AppLayout() {
     }
   }, [pathname])
 
-  const handleOpenSidebar = useCallback(() => setSidebarOpen(true), [])
-  const handleCloseSidebar = useCallback(() => setSidebarOpen(false), [])
   const handleToggleCollapse = useCallback(() => setSidebarCollapsed((prev) => !prev), [])
 
   return (
@@ -34,19 +32,18 @@ export function AppLayout() {
       className="flex h-dvh overflow-hidden bg-background text-foreground"
       style={resolvedBackground ? { background: resolvedBackground } : undefined}
     >
-      <Sidebar
-        open={sidebarOpen}
-        collapsed={sidebarCollapsed}
-        onClose={handleCloseSidebar}
-        onToggleCollapse={handleToggleCollapse}
-      />
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={handleToggleCollapse} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <Header onMenuClick={handleOpenSidebar} />
-        <main ref={mainRef} className="flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-6 sm:py-4">
+        <Header />
+        <main
+          ref={mainRef}
+          className="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-3 py-3 [-webkit-overflow-scrolling:touch] sm:px-6 sm:py-4"
+        >
           <div key={pathname} className="animate-page-enter min-w-0 w-full">
             <Outlet />
           </div>
         </main>
+        <BottomNav />
       </div>
     </div>
   )

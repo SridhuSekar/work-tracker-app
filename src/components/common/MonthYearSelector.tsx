@@ -26,11 +26,16 @@ export function MonthYearSelector({ hideMonth = false }: { hideMonth?: boolean }
         aria-hidden={hideMonth}
         className={cn(
           'overflow-hidden transition-[width,opacity,margin] duration-200 ease-in-out',
-          hideMonth ? 'pointer-events-none mr-0 w-0 opacity-0' : 'mr-2 w-[140px] opacity-100',
+          hideMonth
+            ? 'pointer-events-none mr-0 w-0 opacity-0'
+            : 'mr-1.5 w-[110px] opacity-100 sm:mr-2 sm:w-[140px]',
         )}
       >
         <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
-          <SelectTrigger className="w-[140px]" tabIndex={hideMonth ? -1 : undefined}>
+          <SelectTrigger
+            className="w-[110px] px-2.5 text-xs sm:w-[140px] sm:px-3 sm:text-sm"
+            tabIndex={hideMonth ? -1 : undefined}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -44,7 +49,7 @@ export function MonthYearSelector({ hideMonth = false }: { hideMonth?: boolean }
       </div>
 
       <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-        <SelectTrigger className="w-[96px]">
+        <SelectTrigger className="w-[74px] px-2.5 text-xs sm:w-[96px] sm:px-3 sm:text-sm">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

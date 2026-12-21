@@ -279,9 +279,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="min-w-0 space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Dashboard</h1>
           <p className="text-xs text-muted-foreground sm:text-sm">
             {scopeMode === 'yearly' ? 'Yearly' : 'Monthly'} attendance and ticket analytics for{' '}
@@ -289,8 +289,8 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative inline-grid h-9 grid-cols-2 items-center rounded-lg border bg-background p-1">
+        <div className="flex max-w-full items-center gap-1.5 sm:gap-2">
+          <div className="relative inline-grid h-9 shrink-0 grid-cols-2 items-center rounded-lg border bg-background p-1">
             <span
               aria-hidden="true"
               className={cn(
@@ -302,7 +302,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setScopeMode('monthly')}
               className={cn(
-                'relative z-10 inline-flex h-full cursor-pointer items-center justify-center rounded-md px-2.5 text-xs font-medium transition-colors duration-200',
+                'relative z-10 inline-flex h-full cursor-pointer items-center justify-center rounded-md px-2 text-[11px] font-medium transition-colors duration-200 sm:px-2.5 sm:text-xs',
                 scopeMode === 'monthly'
                   ? 'text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -314,7 +314,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setScopeMode('yearly')}
               className={cn(
-                'relative z-10 inline-flex h-full cursor-pointer items-center justify-center rounded-md px-2.5 text-xs font-medium transition-colors duration-200',
+                'relative z-10 inline-flex h-full cursor-pointer items-center justify-center rounded-md px-2 text-[11px] font-medium transition-colors duration-200 sm:px-2.5 sm:text-xs',
                 scopeMode === 'yearly'
                   ? 'text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -329,12 +329,12 @@ export default function DashboardPage() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between sm:p-4">
+          <div className="flex min-w-0 items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{error}</span>
+            <span className="break-words">{error}</span>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
+          <Button type="button" variant="outline" size="sm" className="w-fit shrink-0" onClick={() => void reload()}>
             Retry
           </Button>
         </div>
@@ -379,11 +379,11 @@ export default function DashboardPage() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 [&>*]:min-w-0">
           {/* 1. Productivity Overview Stacked Bar Chart */}
           <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
-              <div className="space-y-0.5">
+            <CardHeader className="flex flex-col gap-2 space-y-0 pb-2 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 space-y-0.5">
                 <CardTitle className="text-base">
                   {scopeMode === 'yearly'
                     ? 'Monthly Productivity Overview'
@@ -401,7 +401,7 @@ export default function DashboardPage() {
               </div>
               {renderTrendToggle()}
             </CardHeader>
-            <CardContent className="h-60 pb-2.5">
+            <CardContent className="h-64 pb-2.5 sm:h-60">
               {tasks.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   No tasks recorded for {periodLabel}.
@@ -414,8 +414,7 @@ export default function DashboardPage() {
                     <YAxis width={32} allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip {...CHART_TOOLTIP_PROPS} />
                     <Legend
-                      height={20}
-                      wrapperStyle={{ fontSize: '12px', paddingTop: '2px', lineHeight: '16px' }}
+                      wrapperStyle={{ fontSize: '11px', paddingTop: '4px', lineHeight: '16px' }}
                     />
                     <Bar
                       dataKey="completedTasks"
@@ -467,14 +466,14 @@ export default function DashboardPage() {
                 {periodLabel}
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-60">
+            <CardContent className="min-h-60 sm:h-60">
               {attendanceDist.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                <div className="flex h-48 items-center justify-center text-sm text-muted-foreground sm:h-full">
                   No attendance entries recorded for {periodLabel}.
                 </div>
               ) : (
-                <div className="grid h-full grid-cols-1 items-center gap-2.5 sm:grid-cols-2">
-                  <div className="relative h-48 sm:h-full">
+                <div className="grid grid-cols-1 items-center gap-3 sm:h-full sm:grid-cols-2 sm:gap-2.5">
+                  <div className="relative h-44 sm:h-full">
                     <ResponsiveContainer width="100%" height="100%" debounce={220}>
                       <PieChart>
                         <Pie
@@ -499,7 +498,7 @@ export default function DashboardPage() {
                       <span className="text-[11px] text-muted-foreground">Days</span>
                     </div>
                   </div>
-                  <div className="space-y-2 overflow-y-auto pr-1">
+                  <div className="max-h-44 space-y-2 overflow-y-auto pr-1 sm:max-h-full">
                     {attendanceDist.map((item) => {
                       const pct =
                         totalAttendanceDays > 0
@@ -547,7 +546,13 @@ export default function DashboardPage() {
                 <ResponsiveContainer width="100%" height="100%" debounce={220}>
                   <BarChart data={ticketStatusDist} margin={{ top: 6, right: 6, bottom: 0, left: -12 }}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="name" height={22} tickMargin={4} tick={{ fontSize: 11 }} />
+                    <XAxis
+                      dataKey="name"
+                      height={24}
+                      tickMargin={4}
+                      minTickGap={4}
+                      tick={{ fontSize: 10 }}
+                    />
                     <YAxis width={32} allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip {...CHART_TOOLTIP_PROPS} />
                     <Bar dataKey="value" name="Tickets" radius={[6, 6, 0, 0]}>
@@ -603,7 +608,7 @@ export default function DashboardPage() {
                 {uniqueTickets.length === 1 ? 'ticket' : 'tickets'}
               </CardDescription>
             </CardHeader>
-            <CardContent className="h-60 pb-2.5">
+            <CardContent className="h-64 pb-2.5 sm:h-60">
               {labelPrStats.items.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                   No tickets recorded for {periodLabel}.
@@ -616,8 +621,7 @@ export default function DashboardPage() {
                     <YAxis width={32} allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip {...CHART_TOOLTIP_PROPS} />
                     <Legend
-                      height={20}
-                      wrapperStyle={{ fontSize: '12px', paddingTop: '2px', lineHeight: '16px' }}
+                      wrapperStyle={{ fontSize: '11px', paddingTop: '4px', lineHeight: '16px' }}
                     />
                     <Bar dataKey="tickets" name="Tickets" fill="#3b82f6" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="completed" name="Completed" fill="#10b981" radius={[4, 4, 0, 0]} />

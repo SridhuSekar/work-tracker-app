@@ -33,10 +33,10 @@ const SHORT_MONTHS = Array.from({ length: 12 }, (_, idx) =>
 )
 
 interface HeaderProps {
-  onMenuClick: () => void
+  className?: string
 }
 
-export function Header({ onMenuClick }: HeaderProps) {
+export function Header({ className }: HeaderProps = {}) {
   const {
     month,
     year,
@@ -83,18 +83,19 @@ export function Header({ onMenuClick }: HeaderProps) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:h-16 sm:px-6',
+        'sticky top-0 z-30 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b px-3 pt-[env(safe-area-inset-top)] sm:min-h-16 sm:px-6',
         resolvedBackground
           ? 'border-black/10 bg-white/25 backdrop-blur-md dark:border-white/12 dark:bg-black/20'
           : 'bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80',
+        className,
       )}
     >
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
         <button
           type="button"
-          onClick={onMenuClick}
+          onClick={() => navigate('/')}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0.5 hover:bg-accent lg:hidden"
-          aria-label="Open navigation menu"
+          aria-label="Go to home"
         >
           <AppLogo className="h-7 w-7" />
         </button>
