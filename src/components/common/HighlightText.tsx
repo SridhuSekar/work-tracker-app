@@ -1,34 +1,36 @@
-import { Fragment, memo, useMemo } from 'react'
+import { memo } from 'react'
 
 interface HighlightTextProps {
   text: string
   query: string
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export const HighlightText = memo(function HighlightText({ text, query }: HighlightTextProps) {
-  const regex = useMemo(() => {
-    const trimmed = query.trim()
-    if (!trimmed) return null
-    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    return new RegExp(`(${escaped})`, 'gi')
-  }, [query])
+  const trimmed = query.trim()
+  if (!trimmed) return <>{text}</>
 
-  if (!regex) return <>{text}</>
-
+  const regex = new RegExp(`(${escapeRegExp(trimmed)})`, 'gi')
   const parts = text.split(regex)
+  if (parts.length === 1) return <>{text}</>
+
+  const lower = trimmed.toLowerCase()
 
   return (
     <>
       {parts.map((part, idx) =>
-        idx % 2 === 1 ? (
+        part.toLowerCase() === lower ? (
           <mark
             key={idx}
-            className="rounded-xs bg-amber-200/85 px-0.5 text-foreground dark:bg-amber-400/30 dark:text-amber-100"
+            className="rounded-xs bg-amber-300/60 px-0.5 text-foreground dark:bg-amber-400/30"
           >
             {part}
           </mark>
         ) : (
-          <Fragment key={idx}>{part}</Fragment>
+          <span key={idx}>{part}</span>
         ),
       )}
     </>

@@ -437,32 +437,35 @@ export default function GrowthSheetPage() {
           </p>
         </div>
 
-        <div className="flex flex-nowrap items-center gap-1 sm:gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
+            className="h-8 w-full gap-1 px-1.5 text-[11px] sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
             onClick={toggleAllDays}
           >
             {allVisibleExpanded ? (
-              <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
+              <ChevronRight className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
             ) : (
-              <ChevronDown className="h-3 w-3 sm:h-4 sm:w-4" />
+              <ChevronDown className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
             )}
-            <span>{allVisibleExpanded ? 'Collapse All' : 'Expand All'}</span>
+            <span className="truncate sm:hidden">{allVisibleExpanded ? 'Collapse' : 'Expand'}</span>
+            <span className="hidden sm:inline">
+              {allVisibleExpanded ? 'Collapse All' : 'Expand All'}
+            </span>
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
+            className="h-8 w-full gap-1 px-1.5 text-[11px] sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
             onClick={() => setNotesOpen(true)}
           >
-            <StickyNote className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span>Notes</span>
+            <StickyNote className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
+            <span className="truncate">Notes</span>
             {monthNotes.length > 0 && (
-              <span className="rounded-full bg-primary/15 px-1.5 py-0 text-[10px] font-semibold text-primary">
+              <span className="shrink-0 rounded-full bg-primary/15 px-1 py-0 text-[10px] font-semibold text-primary sm:px-1.5">
                 {monthNotes.length}
               </span>
             )}
@@ -471,20 +474,20 @@ export default function GrowthSheetPage() {
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 shrink-0 gap-1 px-2 text-[11px] sm:gap-1.5 sm:px-3 sm:text-xs"
+            className="hidden h-8 shrink-0 gap-1.5 px-3 text-xs sm:inline-flex"
             onClick={() => navigate('/settings')}
           >
-            <Settings2 className="h-3 w-3 sm:h-4 sm:w-4" />
+            <Settings2 className="h-4 w-4" />
             <span>Edit Dropdowns</span>
           </Button>
           <Button
             type="button"
             size="sm"
-            className="ml-auto h-8 shrink-0 gap-1 px-2 text-[11px] sm:ml-0 sm:gap-1.5 sm:px-3 sm:text-xs"
+            className="h-8 w-full gap-1 px-1.5 text-[11px] sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
             onClick={() => openAddTask(format(new Date(year, month, 1), 'yyyy-MM-dd'))}
           >
-            <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-            <span>Add Task</span>
+            <Plus className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
+            <span className="truncate">Add Task</span>
           </Button>
         </div>
       </div>
@@ -1205,7 +1208,14 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                           )}
                         >
                           <div className="min-w-0 flex-1">
-                            <div className="flex min-w-0 items-center gap-2">
+                            <div
+                              className={cn(
+                                'flex min-w-0 gap-2',
+                                isTaskExpanded
+                                  ? 'flex-wrap items-center sm:flex-nowrap sm:items-start'
+                                  : 'items-center',
+                              )}
+                            >
                               <AppTooltip
                                 content={isTaskExpanded ? 'Collapse details' : 'Expand details'}
                               >
@@ -1246,7 +1256,10 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                     <button
                                       type="button"
                                       onClick={(e) => e.stopPropagation()}
-                                      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full sm:hidden"
+                                      className={cn(
+                                        'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full sm:hidden',
+                                        isTaskExpanded && 'hidden',
+                                      )}
                                       aria-label={`Task type: ${task.task_type}`}
                                     >
                                       <span
@@ -1257,7 +1270,12 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                       />
                                     </button>
                                   </AppTooltip>
-                                  <span className="hidden shrink-0 sm:inline-flex">
+                                  <span
+                                    className={cn(
+                                      'shrink-0',
+                                      isTaskExpanded ? 'inline-flex' : 'hidden sm:inline-flex',
+                                    )}
+                                  >
                                     <StatusPill
                                       label={task.task_type}
                                       color={getOptionColor('task_type', task.task_type)}
@@ -1265,9 +1283,16 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                   </span>
                                 </>
                               )}
-                              <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                              <div
+                                className={cn(
+                                  'flex min-w-0 gap-1.5',
+                                  isTaskExpanded
+                                    ? 'order-3 basis-full items-start pl-1 pt-0.5 sm:order-none sm:basis-auto sm:flex-1 sm:pl-0 sm:pt-0'
+                                    : 'flex-1 items-center',
+                                )}
+                              >
                                 <AppTooltip
-                                  content={task.title}
+                                  content={isTaskExpanded ? undefined : task.title}
                                   contentClassName="max-w-[70vw] whitespace-normal break-words"
                                 >
                                   <button
@@ -1276,18 +1301,28 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                                       e.stopPropagation()
                                       onViewTask(task)
                                     }}
-                                    className="max-w-full cursor-pointer truncate text-left text-[13px] font-medium hover:text-primary hover:underline sm:text-[14px]"
+                                    className={cn(
+                                      'max-w-full cursor-pointer text-left text-[13px] font-medium hover:text-primary hover:underline sm:text-[14px]',
+                                      isTaskExpanded
+                                        ? 'whitespace-normal break-words leading-snug'
+                                        : 'truncate',
+                                    )}
                                   >
                                     <HighlightText text={task.title} query={searchQuery} />
                                   </button>
                                 </AppTooltip>
                                 {isTaskExpanded && (
-                                  <span className="shrink-0 opacity-70 transition-opacity hover:opacity-100">
+                                  <span className="mt-0.5 shrink-0 opacity-70 transition-opacity hover:opacity-100">
                                     <CopyLinkButton url={task.title} label="title" />
                                   </span>
                                 )}
                               </div>
-                              <span className="shrink-0 sm:hidden">
+                              <span
+                                className={cn(
+                                  'shrink-0 sm:hidden',
+                                  isTaskExpanded && 'order-2 ml-auto',
+                                )}
+                              >
                                 <TaskStatusMenu
                                   task={task}
                                   statusColor={statusColor}
@@ -1456,7 +1491,7 @@ const GrowthSheetDayList = memo(function GrowthSheetDayList({
                             </div>
                             <span className="hidden h-4 w-px bg-border sm:block" aria-hidden="true" />
                             <div
-                              className="flex items-center gap-0.5"
+                              className="ml-auto flex items-center gap-0.5 sm:ml-0"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <AppTooltip content="View details">
