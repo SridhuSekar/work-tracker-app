@@ -16,7 +16,7 @@ export interface NavItem {
 }
 
 const BASE_NAV_ITEMS: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Dashboard', mobileLabel: 'Dashboard', icon: LayoutDashboard },
   { to: '/growth-sheet', label: 'Growth Sheet', mobileLabel: 'Sheet', icon: Table2 },
   { to: '/reports', label: 'Reports', mobileLabel: 'Reports', icon: FileBarChart2 },
   { to: '/storage', label: 'Storage', mobileLabel: 'Storage', icon: HardDrive },
