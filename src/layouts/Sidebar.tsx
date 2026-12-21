@@ -56,7 +56,7 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggleCollapse }: Si
   return (
     <aside
       className={cn(
-        'hidden h-screen shrink-0 flex-col overflow-hidden border-r transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] lg:flex',
+        'hidden h-dvh shrink-0 flex-col overflow-hidden border-r transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[width] lg:flex',
         resolvedBackground
           ? 'border-black/10 bg-transparent dark:border-white/12'
           : 'bg-card',
@@ -144,10 +144,10 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggleCollapse }: Si
         className={cn(
           'shrink-0 overflow-hidden whitespace-nowrap border-t transition-[max-height,opacity,padding,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
           resolvedBackground && 'border-black/10 dark:border-white/12',
-          collapsed ? 'max-h-0 border-t-transparent py-0 opacity-0' : 'max-h-20 p-4 opacity-100',
+          collapsed ? 'max-h-0 border-t-transparent py-0 opacity-0' : 'max-h-20 px-3 py-3.5 opacity-100',
         )}
       >
-        <p className="animate-text-shine text-xs font-medium">
+        <p className="animate-text-shine whitespace-nowrap text-[11px] font-medium">
           Track Your Work. Measure Your Progress.
         </p>
       </div>

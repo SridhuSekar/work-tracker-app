@@ -42,6 +42,9 @@ export function AppLayout() {
           <div key={pathname} className="animate-page-enter min-w-0 w-full">
             <Outlet />
           </div>
+          <p className="animate-text-shine mt-4 pb-1 text-center text-[11px] font-medium lg:hidden">
+            Track Your Work. Measure Your Progress.
+          </p>
         </main>
         <BottomNav />
       </div>
