@@ -28,6 +28,7 @@ import {
 import { MonthYearSelector } from '@/components/common/MonthYearSelector'
 import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { AdminOverviewCard } from '@/components/dashboard/AdminOverviewCard'
+import { MobileTodayWidget } from '@/components/dashboard/MobileTodayWidget'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -131,11 +132,24 @@ export default function DashboardPage() {
     loading: sheetLoading,
     error,
     reload,
+    setDateAttendance,
   } = useGrowthSheet(
     month,
     year,
     scopeMode === 'yearly' ? `${year}-01-01` : undefined,
     scopeMode === 'yearly' ? `${year}-12-31` : undefined,
+  )
+
+  const today = new Date()
+  const todayStr = format(today, 'yyyy-MM-dd')
+  const isTodayInScope =
+    scopeMode === 'yearly'
+      ? year === today.getFullYear()
+      : month === today.getMonth() && year === today.getFullYear()
+  const todayAttendance = attendanceByDate[todayStr]?.status ?? null
+  const todayTasksCount = useMemo(
+    () => tasks.filter((t) => t.task_date === todayStr).length,
+    [tasks, todayStr],
   )
 
   const summary = useMemo(
@@ -339,6 +353,15 @@ export default function DashboardPage() {
           </Button>
         </div>
       )}
+
+      <MobileTodayWidget
+        todayStr={todayStr}
+        isTodayInScope={isTodayInScope}
+        todayAttendance={todayAttendance}
+        todayTasksCount={todayTasksCount}
+        attendanceOptions={attendanceOptions}
+        onUpdateAttendance={setDateAttendance}
+      />
 
       {isAdmin && <AdminOverviewCard />}
 

@@ -25,7 +25,7 @@ import {
   StickyNote,
   Trash2,
 } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
 import { HighlightText } from '@/components/common/HighlightText'
@@ -80,10 +80,11 @@ const ALL_ATTENDANCE_VALUE = '__all__'
 const UNSET_ATTENDANCE_VALUE = '__unset__'
 
 export default function GrowthSheetPage() {
-  const { month, year } = useMonthContext()
+  const { month, year, setMonthYear } = useMonthContext()
   const { profile, updatePreferences } = useAuth()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const {
     attendanceOptions,
@@ -123,9 +124,18 @@ export default function GrowthSheetPage() {
     endDateFilter || undefined,
   )
 
-  const [formOpen, setFormOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(() => searchParams.get('action') === 'add-task')
   const [formDate, setFormDate] = useState(() => format(new Date(), 'yyyy-MM-dd'))
   const [editingTask, setEditingTask] = useState<TaskRecord | null>(null)
+
+  useEffect(() => {
+    if (searchParams.get('action') !== 'add-task') return
+    const now = new Date()
+    if (now.getMonth() !== month || now.getFullYear() !== year) {
+      setMonthYear(now.getMonth(), now.getFullYear())
+    }
+    setSearchParams({}, { replace: true })
+  }, [month, searchParams, setMonthYear, setSearchParams, year])
 
   const [viewingTask, setViewingTask] = useState<TaskRecord | null>(null)
   const [deletingTask, setDeletingTask] = useState<TaskRecord | null>(null)
