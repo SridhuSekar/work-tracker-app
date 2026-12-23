@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Download,
   LogOut,
   Moon,
   Settings,
@@ -11,6 +12,7 @@ import {
   User,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { AppInstallDialog } from '@/components/common/AppInstallDialog'
 import { AppLogo } from '@/components/common/AppLogo'
 import { Button } from '@/components/ui/button'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
@@ -26,6 +28,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useMonthContext } from '@/contexts/MonthContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useToast } from '@/contexts/ToastContext'
+import { usePwaInstall } from '@/hooks/usePwaInstall'
 import { cn } from '@/utils/cn'
 
 const SHORT_MONTHS = Array.from({ length: 12 }, (_, idx) =>
@@ -48,10 +51,12 @@ export function Header({ className }: HeaderProps = {}) {
     setReportDateRange,
   } = useMonthContext()
   const [monthMenuOpen, setMonthMenuOpen] = useState(false)
+  const [installDialogOpen, setInstallDialogOpen] = useState(false)
   const [pickerYear, setPickerYear] = useState(year)
   const { theme, resolvedBackground, toggleTheme } = useTheme()
   const { user, profile, logout } = useAuth()
   const { showToast } = useToast()
+  const { canInstallPrompt, isInstalled, promptInstall } = usePwaInstall()
   const navigate = useNavigate()
   const location = useLocation()
   const isReportsPage = location.pathname === '/reports'
@@ -259,6 +264,12 @@ export function Header({ className }: HeaderProps = {}) {
               <Settings className="h-4 w-4" />
               <span>Settings</span>
             </DropdownMenuItem>
+            {!isInstalled && (
+              <DropdownMenuItem onClick={() => setInstallDialogOpen(true)}>
+                <Download className="h-4 w-4" />
+                <span>Download &amp; Install App</span>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void handleLogout()}>
               <LogOut className="h-4 w-4" />
@@ -267,6 +278,14 @@ export function Header({ className }: HeaderProps = {}) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      {!isInstalled && (
+        <AppInstallDialog
+          open={installDialogOpen}
+          onOpenChange={setInstallDialogOpen}
+          canInstallPrompt={canInstallPrompt}
+          onPromptInstall={promptInstall}
+        />
+      )}
     </header>
   )
 }

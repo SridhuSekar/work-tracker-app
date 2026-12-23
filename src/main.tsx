@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if ('serviceWorker' in navigator && (import.meta.env.PROD || window.location.hostname === 'localhost')) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js')
   })
