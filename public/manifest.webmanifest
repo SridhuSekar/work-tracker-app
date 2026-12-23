@@ -35,28 +35,28 @@
       "short_name": "Add Task",
       "description": "Log a new task for today",
       "url": "/growth-sheet?action=add-task",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/shortcut-add-task.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Growth Sheet",
       "short_name": "Sheet",
       "description": "Open daily attendance and task log",
       "url": "/growth-sheet",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/shortcut-sheet.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Dashboard",
       "short_name": "Dashboard",
       "description": "View productivity and ticket analytics",
       "url": "/dashboard",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/shortcut-dashboard.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Reports",
       "short_name": "Reports",
       "description": "View and export monthly reports",
       "url": "/reports",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+      "icons": [{ "src": "/shortcut-reports.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
