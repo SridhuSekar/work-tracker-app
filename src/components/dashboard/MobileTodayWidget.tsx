@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { format } from 'date-fns'
-import { ArrowRight, CalendarCheck2, Plus } from 'lucide-react'
+import { ArrowRight, CalendarCheck2, Loader2, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -12,9 +12,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { DropdownOption } from '@/types/database'
 
 interface MobileTodayWidgetProps {
+  loading?: boolean
   todayStr: string
   isTodayInScope: boolean
   todayAttendance: string | null
@@ -26,6 +28,7 @@ interface MobileTodayWidgetProps {
 const UNSET_VALUE = '__unset__'
 
 export const MobileTodayWidget = memo(function MobileTodayWidget({
+  loading = false,
   todayStr,
   isTodayInScope,
   todayAttendance,
@@ -36,6 +39,10 @@ export const MobileTodayWidget = memo(function MobileTodayWidget({
   const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
   const formattedToday = format(new Date(`${todayStr}T00:00:00`), 'EEE, MMM dd')
+
+  if (loading) {
+    return <Skeleton className="h-26 w-full rounded-xl lg:hidden" />
+  }
 
   const handleAttendanceChange = async (value: string) => {
     setSaving(true)
@@ -82,29 +89,32 @@ export const MobileTodayWidget = memo(function MobileTodayWidget({
 
         <div className="flex items-center gap-2">
           {isTodayInScope ? (
-            <Select
-              value={todayAttendance ?? UNSET_VALUE}
-              onValueChange={(v) => void handleAttendanceChange(v)}
-              disabled={saving}
-            >
-              <SelectTrigger className="h-8 flex-1 bg-background text-xs">
-                <SelectValue placeholder="Set today's attendance" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={UNSET_VALUE}>Not Set</SelectItem>
-                {attendanceOptions.map((opt) => (
-                  <SelectItem key={opt.id} value={opt.label}>
-                    <span className="inline-flex items-center gap-2">
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: opt.color }}
-                      />
-                      {opt.label}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex flex-1 items-center gap-1.5">
+              <Select
+                value={todayAttendance ?? UNSET_VALUE}
+                onValueChange={(v) => void handleAttendanceChange(v)}
+                disabled={saving}
+              >
+                <SelectTrigger className="h-8 flex-1 bg-background text-xs">
+                  <SelectValue placeholder="Set today's attendance" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={UNSET_VALUE}>Not Set</SelectItem>
+                  {attendanceOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.label}>
+                      <span className="inline-flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: opt.color }}
+                        />
+                        {opt.label}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {saving && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-primary" />}
+            </div>
           ) : (
             <span className="flex-1 text-[11px] text-muted-foreground">
               Open Growth Sheet to log today&apos;s attendance

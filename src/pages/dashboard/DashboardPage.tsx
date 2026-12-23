@@ -355,6 +355,7 @@ export default function DashboardPage() {
       )}
 
       <MobileTodayWidget
+        loading={loading}
         todayStr={todayStr}
         isTodayInScope={isTodayInScope}
         todayAttendance={todayAttendance}
