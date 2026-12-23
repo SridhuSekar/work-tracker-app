@@ -22,28 +22,29 @@ A personal productivity, daily work log, attendance tracker, and reporting web a
 
 ## Features Overview
 
-- **Authentication:** Google OAuth via Supabase Auth with protected/public route guards (`ProtectedRoute`, `PublicOnlyRoute`) and automatic user profile + default dropdown seeding (`handle_new_user()`).
+- **Authentication & Multi-Tenancy:** Google OAuth via Supabase Auth with protected/public route guards (`ProtectedRoute`, `PublicOnlyRoute`), automatic profile + default dropdown seeding (`handle_new_user()`), email-based tenant database routing (`tenant_configs`), and `/access-pending` for unmapped users.
+- **Mobile & PWA Experience:** Native-style mobile/tablet bottom navigation bar (`BottomNav`), Android/iOS standalone PWA installability (`manifest.webmanifest`, `sw.js`, PNG home-screen icons), launcher app shortcuts (`/growth-sheet?action=add-task`, `/growth-sheet`, `/dashboard`, `/reports`), and an in-app `MobileTodayWidget` for 1-tap attendance & task logging.
 - **Dashboard (`/dashboard`):**
-  - **Monthly** and **Yearly** scope toggle with month/year navigation.
+  - **Monthly** and **Yearly** scope toggle with month/year navigation, plus an admin-only `AdminOverviewCard`.
   - 8 summary stat cards (Total Working Days, Days Worked, Leave Days, Holidays, Total Tasks, Completed, In-Progress, Pending).
-  - Interactive Recharts visualizations: Daily / Weekly / Monthly (Jan–Dec) task completion trends, Attendance distribution donut chart, Task Status distribution bar chart, and Productivity stacked bar chart.
+  - Interactive Recharts visualizations: Daily / Weekly / Monthly Productivity stacked bar chart, Attendance distribution donut chart, Tickets by Status, Tickets by Category, Engineering Focus & PR Delivery, and Project Workload breakdown.
 - **Growth Sheet (`/growth-sheet`):**
-  - Day-by-day expandable cards with inline **Attendance** selector (including half-day leave support: `Full Day`, `1st Half`, `2nd Half`), per-day task status summary chips, and quick `+ Add` action.
-  - **Multi-criteria filtering:** Full-text search (title, ticket ID, project, description, comments, labels) with match highlighting, plus **Project**, **Task Type**, **Status**, **Stack Label** (`Frontend` / `Backend`), **Attendance**, and multi-month **Date Range Picker** (`Pick date range`).
-  - **Mobile-optimized layout:** Collapsible filter drawer, single-line day headers, type color dots with tooltips, and collapsed task rows showing title + status until expanded.
-  - **Rich Task Form & Detail Modal:** Auto-extracts Ticket IDs (e.g. `EQ-3256`) from task titles, supports configurable **Project** & **Type** & **Status** dropdowns, `Frontend`/`Backend` stack labels, Ticket & PR links with one-click copy, rich-text Work Description & Comments (`Bold`, `Italic`, `Bulleted List`, `Numbered List`), and screenshot attachments (`PNG`, `JPG`, `WEBP`, max `1 MB`, automatic WebP compression).
+  - Day-by-day expandable cards with inline **Attendance** selector (including half-day leave support), per-day task status summary chips, **Monthly Notes** (`MonthlyNotesDialog`) with rich-text colors, and quick `+ Add` action.
+  - **Multi-criteria filtering:** Full-text search with match highlighting (`HighlightText`), plus **Project**, **Task Type**, **Status**, **Stack Label** (`Frontend` / `Backend`), **Attendance**, and multi-month **Date Range Picker**.
+  - **Mobile-optimized layout:** Uniform action toolbar, full-width expanded task titles with full task-type pills, right-aligned task actions, and collapsible filter drawer.
+  - **Rich Task Form & Detail Modal:** Auto-extracts Ticket IDs (e.g. `EQ-3256`) from task titles, supports configurable **Project**, **Type**, and **Status** dropdowns, `Frontend`/`Backend` stack labels, Ticket & multiple PR links with one-click copy, rich-text Work Description & Comments, and screenshot attachments (`PNG`, `JPG`, `WEBP`, automatic WebP compression).
 - **Reports (`/reports`):**
-  - Monthly attendance summary, task status breakdown, and per-ticket breakdown.
-  - **Excel Export (`.xlsx`)** via `xlsx` (Summary sheet + Tasks sheet with Date, Attendance, Project, Ticket ID, Type, Labels, Action Item, Status, Ticket/PR links, Description, Comments).
-  - **PDF Export (`.pdf`)** via `jspdf` + `jspdf-autotable` styled dynamically with your active **theme** (`light` / `dark`) and **accent color** (with automatic luminance contrast).
+  - Date-range and monthly attendance summary, deduplicated ticket status & type breakdown, optional Monthly Notes section, and section visibility toggles.
+  - **Excel Export (`.xlsx`)** and **PDF Export (`.pdf`)** (lazy-loaded `xlsx`, `jspdf`, `jspdf-autotable`) styled dynamically with your active **theme** and **accent color**.
 - **Storage & DB Manager (`/storage`):**
-  - Real-time monitoring of **File Storage (1 GB)** and **Database Size (500 MB)** against Supabase Free Tier limits via `get_user_storage_usage()` and `get_user_db_breakdown()` RPCs + Supabase Realtime (`postgres_changes`).
-  - **Files tab:** Search, sort (`Largest First`, `Smallest First`, `Newest First`, `Oldest First`), thumbnail previews, single delete, and bulk **Select All / Delete** showing total space to be freed.
-  - **Database tab:** Per-table row count & size breakdown (`tasks`, `task_attachments`, `attendance`, `user_dropdown_options`), task record search/sort, read-only task detail preview, and bulk delete (automatically cleaning up attached storage objects).
+  - Real-time monitoring of **File Storage (1 GB)** and **Database Size (500 MB)** against Supabase Free Tier limits via `get_user_storage_usage()` and `get_user_db_breakdown()` RPCs + debounced Supabase Realtime (`postgres_changes`).
+  - **Files & Database tabs:** Search with match highlighting (`HighlightText`), sort, thumbnail/task previews, single & bulk delete.
+- **Admin Console (`/admin`):**
+  - Admin-only workspace (`isAdmin`) for managing `tenant_configs`, reviewing/dismissing `access_requests`, testing client Supabase connections, and following the built-in 8-step `ClientOnboardingGuide` with on-demand `001_schema.sql` copy/preview.
 - **Settings (`/settings`):**
   - **Profile & Account:** Google OAuth profile details + embedded real-time **Storage & Database** usage meters with quick **Manage** link.
-  - **Application Preferences:** Theme (`System (Device)` live-synced with OS/browser `prefers-color-scheme`, `Light`, `Dark`), Default Landing Page, Date Format, Default Month, Default Task Type, Default Project, and Default Stack Labels (synced to `profiles.preferences`).
-  - **Appearance & Colors:** Accent color presets + custom picker (also dynamically updates the browser tab favicon and tooltips), background presets + custom solid/gradient builder with flow direction, smooth View Transitions API light/dark switching, glassmorphism UI when custom backgrounds are active, and atomic **Reset** to defaults.
+  - **Application Preferences:** Theme (`System (Device)`, `Light`, `Dark`), Default Landing Page (including `/admin` for admins), Date Format, Default Month, Default Task Type, Default Project, and Default Stack Labels (synced to `profiles.preferences`).
+  - **Appearance & Colors:** Accent color presets + custom picker (also dynamically updates the browser tab favicon), background presets + custom solid/gradient builder, smooth View Transitions API theme switching, and atomic **Reset** to defaults.
   - **Configurable Dropdowns:** Add, rename, recolor, and delete options for **Attendance**, **Task Type**, **Task Status**, and **Project Name**.
 
 ---
@@ -68,10 +69,12 @@ A personal productivity, daily work log, attendance tracker, and reporting web a
 | Route | Component | Description |
 | --- | --- | --- |
 | `/login` | `src/pages/auth/LoginPage.tsx` | Google OAuth sign-in screen (`PublicOnlyRoute`) |
-| `/dashboard` | `src/pages/dashboard/DashboardPage.tsx` | Monthly & Yearly analytics, summary cards, and charts |
-| `/growth-sheet` | `src/pages/growth-sheet/GrowthSheetPage.tsx` | Daily attendance and task management sheet |
-| `/reports` | `src/pages/reports/ReportsPage.tsx` | Monthly summaries and Excel / PDF export |
+| `/access-pending` | `src/pages/auth/AccessPendingPage.tsx` | Pending workspace mapping screen for unmapped users |
+| `/dashboard` | `src/pages/dashboard/DashboardPage.tsx` | Monthly & Yearly analytics, summary cards, charts, and `MobileTodayWidget` |
+| `/growth-sheet` | `src/pages/growth-sheet/GrowthSheetPage.tsx` | Daily attendance, task management, and Monthly Notes |
+| `/reports` | `src/pages/reports/ReportsPage.tsx` | Date-range/monthly summaries and Excel / PDF export |
 | `/storage` | `src/pages/storage/StoragePage.tsx` | File Storage & Database Manager |
+| `/admin` | `src/pages/admin/AdminPage.tsx` | Admin-only multi-tenant DB mapping, access requests, and onboarding guide |
 | `/settings` | `src/pages/settings/SettingsPage.tsx` | Profile, preferences, theme/appearance, and dropdown options |
 
 ---
@@ -94,29 +97,36 @@ src/
 │   ├── useDropdownOptions.ts              # Synced dropdown options (attendance, task_status, task_type, project)
 │   └── useGrowthSheet.ts                  # Monthly / date-range attendance & task CRUD + attachment uploads
 ├── layouts/
-│   ├── AppLayout.tsx                      # Responsive shell with background support
-│   ├── Header.tsx                         # Top bar, mobile AppLogo drawer trigger, month picker, theme toggle, profile menu
-│   └── Sidebar.tsx                        # Collapsible desktop sidebar & mobile drawer
+│   ├── AppLayout.tsx                      # Responsive shell with background & mobile bottom nav support
+│   ├── BottomNav.tsx                      # Mobile/tablet native-style bottom tab bar (< lg)
+│   ├── Header.tsx                         # Top bar, month/date-range picker, theme toggle, profile menu
+│   ├── Sidebar.tsx                        # Collapsible desktop sidebar (lg+)
+│   └── navItems.ts                        # Shared navigation route definitions
 ├── components/
+│   ├── admin/                             # ClientOnboardingGuide (8-step setup + lazy 001_schema.sql)
 │   ├── auth/                              # ProtectedRoute, PublicOnlyRoute
 │   ├── common/                            # AppLogo, CopyLinkButton, ErrorBoundary, HighlightText, MainLoader, MonthYearSelector, ProjectIcon
-│   ├── growth-sheet/                      # ConfirmDialog, FormattedText, ImagePreviewModal, RichTextEditor, StatusPill, TaskAttachmentsSection, TaskDetailDialog, TaskFormDialog
+│   ├── dashboard/                         # AdminOverviewCard, MobileTodayWidget
+│   ├── growth-sheet/                      # ConfirmDialog, FormattedText, ImagePreviewModal, MonthlyNotesDialog, RichTextEditor, StatusPill, TaskAttachmentsSection, TaskDetailDialog, TaskFormDialog
 │   ├── settings/                          # StorageUsageCard
+│   ├── storage/                           # StorageSummaryCards, StorageFilesList, StorageTasksList
 │   └── ui/                                # badge, button, card, date-range-picker, dialog, dropdown-menu, input, select, skeleton, textarea, tooltip
 ├── pages/
-│   ├── auth/LoginPage.tsx
+│   ├── admin/AdminPage.tsx
+│   ├── auth/{AccessPendingPage,LoginPage}.tsx
 │   ├── dashboard/DashboardPage.tsx
 │   ├── growth-sheet/GrowthSheetPage.tsx
 │   ├── reports/ReportsPage.tsx
 │   ├── settings/SettingsPage.tsx
 │   └── storage/StoragePage.tsx
 ├── routes/
-│   └── AppRoutes.tsx                      # Lazy-loaded route definitions with MainLoader Suspense fallback
+│   └── AppRoutes.tsx                      # Lazy-loaded route definitions with LandingRedirect & MainLoader fallback
 ├── services/
+│   ├── admin/tenantService.ts             # Primary DB tenant_configs & access_requests CRUD + connection test
 │   ├── attachments/attachmentsService.ts  # Image compression, upload, signed URLs, delete, storage & DB usage RPCs
 │   ├── attendance/attendanceService.ts    # Attendance fetch/upsert/delete
 │   ├── auth/authService.ts                # Google OAuth & profile updates
-│   ├── reports/exportService.ts           # Excel & theme/accent-styled PDF export
+│   ├── reports/exportService.ts           # Lazy Excel & theme/accent-styled PDF export
 │   ├── reports/reportUtils.ts             # Monthly/yearly summary & chart data aggregations
 │   ├── settings/dropdownOptionsService.ts # Configurable dropdown CRUD & default seeding
 │   └── tasks/tasksService.ts              # Task CRUD & default preferences
@@ -127,9 +137,14 @@ src/
     ├── preferences.ts
     ├── richText.ts
     └── themePresets.ts
+public/
+├── manifest.webmanifest                   # Standalone PWA manifest & Android launcher shortcuts
+├── sw.js                                  # Minimal pass-through Service Worker for PWA installability
+└── *.png / favicon.svg                    # App & shortcut icons (192, 512, maskable, apple-touch-icon)
 supabase/
 └── migrations/
-    └── 001_schema.sql                     # Consolidated, idempotent schema, RLS, storage, RPCs & realtime setup
+    ├── 001_schema.sql                     # Per-client schema, RLS, storage, RPCs & realtime setup
+    └── 002_admin_schema.sql               # Primary DB multi-tenant routing (tenant_configs, access_requests)
 ```
 
 ---
