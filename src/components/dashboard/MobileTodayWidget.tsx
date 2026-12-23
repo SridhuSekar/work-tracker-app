@@ -20,7 +20,7 @@ interface MobileTodayWidgetProps {
   todayAttendance: string | null
   todayTasksCount: number
   attendanceOptions: DropdownOption[]
-  onUpdateAttendance: (dateStr: string, status: string | null) => Promise<void>
+  onUpdateAttendance: (dateStr: string, status: string) => Promise<void>
 }
 
 const UNSET_VALUE = '__unset__'
@@ -40,7 +40,7 @@ export const MobileTodayWidget = memo(function MobileTodayWidget({
   const handleAttendanceChange = async (value: string) => {
     setSaving(true)
     try {
-      await onUpdateAttendance(todayStr, value === UNSET_VALUE ? null : value)
+      await onUpdateAttendance(todayStr, value === UNSET_VALUE ? '' : value)
     } finally {
       setSaving(false)
     }

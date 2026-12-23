@@ -146,7 +146,7 @@ export default function DashboardPage() {
     scopeMode === 'yearly'
       ? year === today.getFullYear()
       : month === today.getMonth() && year === today.getFullYear()
-  const todayAttendance = attendanceByDate[todayStr]?.status ?? null
+  const todayAttendance = attendanceByDate.get(todayStr)?.status ?? null
   const todayTasksCount = useMemo(
     () => tasks.filter((t) => t.task_date === todayStr).length,
     [tasks, todayStr],
