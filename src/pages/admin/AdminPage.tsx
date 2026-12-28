@@ -314,11 +314,14 @@ export default function AdminPage() {
     if (!deleteTarget) return
     setDeleting(true)
     try {
-      await deleteTenantConfig(deleteTarget.id)
+      await deleteTenantConfig(deleteTarget.id, deleteTarget.user_email)
       setConfigs((prev) => prev.filter((c) => c.id !== deleteTarget.id))
+      setRequests((prev) =>
+        prev.filter((r) => r.user_email.toLowerCase() !== deleteTarget.user_email.toLowerCase()),
+      )
       setFeedback({
         type: 'success',
-        message: `Removed configuration for ${deleteTarget.user_email}`,
+        message: `Removed ${deleteTarget.user_email} and primary DB user data.`,
       })
       setDeleteTarget(null)
     } catch (err) {
@@ -877,11 +880,11 @@ export default function AdminPage() {
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Remove Client Database Mapping?</DialogTitle>
+            <DialogTitle>Remove Client &amp; Primary DB Data?</DialogTitle>
             <DialogDescription>
-              This removes the routing entry for{' '}
+              This removes the routing mapping, access request, and any primary DB user records for{' '}
               <span className="font-semibold text-foreground">{deleteTarget?.user_email}</span>.
-              Their own Supabase project and data will not be deleted.
+              External client Supabase projects must be deleted from their own Supabase Dashboard.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="shrink-0 flex-row justify-end gap-2">

@@ -66,9 +66,22 @@ export async function updateTenantConfig(
   return data as TenantConfig
 }
 
-export async function deleteTenantConfig(id: string): Promise<void> {
+export async function deleteTenantConfig(id: string, userEmail?: string): Promise<void> {
+  const { error: rpcError } = await registrySupabase.rpc('admin_delete_tenant_and_user', {
+    p_tenant_id: id,
+  })
+  if (!rpcError) return
+
+  // Fallback if admin_delete_tenant_and_user RPC is not yet applied on the primary DB
   const { error } = await registrySupabase.from('tenant_configs').delete().eq('id', id)
   if (error) throw error
+
+  if (userEmail) {
+    await registrySupabase
+      .from('access_requests')
+      .delete()
+      .eq('user_email', userEmail.trim().toLowerCase())
+  }
 }
 
 export async function listAccessRequests(): Promise<AccessRequest[]> {

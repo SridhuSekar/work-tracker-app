@@ -268,6 +268,50 @@ create trigger trg_tenant_configs_mark_request
   after insert or update on public.tenant_configs
   for each row execute function public.mark_access_request_configured();
 
+drop function if exists public.admin_delete_tenant_and_user(uuid);
+create or replace function public.admin_delete_tenant_and_user(p_tenant_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  v_email text;
+  v_target_uid uuid;
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.is_admin = true
+  ) then
+    raise exception 'Admin privileges required.';
+  end if;
+
+  select lower(tc.user_email)
+  into v_email
+  from public.tenant_configs tc
+  where tc.id = p_tenant_id;
+
+  if v_email is null then
+    return;
+  end if;
+
+  delete from public.tenant_configs where id = p_tenant_id;
+  delete from public.access_requests where lower(user_email) = v_email;
+
+  select u.id
+  into v_target_uid
+  from auth.users u
+  where lower(u.email) = v_email
+  limit 1;
+
+  if v_target_uid is not null and v_target_uid <> auth.uid() then
+    delete from auth.users where id = v_target_uid;
+  end if;
+end;
+$$;
+
+grant execute on function public.admin_delete_tenant_and_user(uuid) to authenticated;
+
 -- -----------------------------------------------------------------------------
 -- 4. Grant Admin Role (replace with your Google sign-in email and run once)
 -- -----------------------------------------------------------------------------
