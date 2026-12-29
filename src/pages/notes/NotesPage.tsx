@@ -160,7 +160,7 @@ const NoteCard = memo(function NoteCard({
               !isFloating && 'cursor-grab active:cursor-grabbing',
             )}
           >
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {note.pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-primary text-primary" />}
               <h3
                 className="truncate text-base font-bold text-foreground"
@@ -673,7 +673,7 @@ export default function NotesPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start justify-between gap-2 sm:items-center">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Quick Notes</h1>
@@ -689,17 +689,23 @@ export default function NotesPage() {
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div
+          className={cn(
+            'grid gap-2 sm:shrink-0',
+            notes.length > 0 ? 'grid-cols-2' : 'grid-cols-1',
+          )}
+        >
           {notes.length > 0 && (
             <ExpandCollapseButton
               expanded={!allCollapsed}
               onClick={() => void handleToggleCollapseAll()}
+              className="w-full justify-center sm:w-full"
             />
           )}
           <Button
             type="button"
             size="sm"
-            className="h-8 shrink-0 gap-1.5 px-3 text-xs"
+            className="h-8 w-full shrink-0 justify-center gap-1.5 px-3 text-xs"
             onClick={openNewNote}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -716,12 +722,12 @@ export default function NotesPage() {
             onChange={setSearchQuery}
             placeholder="Search notes by title or content..."
           />
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
               type="button"
               variant={filterMode === 'all' ? 'default' : 'outline'}
               size="sm"
-              className="h-8 px-3 text-xs"
+              className="h-8 min-w-[88px] justify-center px-3 text-xs"
               onClick={() => setFilterMode('all')}
             >
               All ({notes.length})
@@ -730,7 +736,7 @@ export default function NotesPage() {
               type="button"
               variant={filterMode === 'pinned' ? 'default' : 'outline'}
               size="sm"
-              className="h-8 gap-1 px-3 text-xs"
+              className="h-8 min-w-[88px] justify-center gap-1 px-3 text-xs"
               onClick={() => setFilterMode('pinned')}
             >
               <Pin className="h-3 w-3" />
@@ -869,7 +875,7 @@ export default function NotesPage() {
                 style={color ? { color } : undefined}
                 className="h-9 flex-1 text-base font-bold"
               />
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[11px] text-muted-foreground">Color:</span>
                 {NOTE_COLORS.map((c) => {
                   const active = color === c.hex
