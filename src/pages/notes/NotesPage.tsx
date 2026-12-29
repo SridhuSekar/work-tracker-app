@@ -18,11 +18,12 @@ import {
   Pencil,
   Pin,
   Plus,
-  Search,
   StickyNote,
   Trash2,
 } from 'lucide-react'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
+import { HighlightText } from '@/components/common/HighlightText'
+import { SearchInput } from '@/components/common/SearchInput'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
 import { FormattedText } from '@/components/growth-sheet/FormattedText'
 import { RichTextEditor } from '@/components/growth-sheet/RichTextEditor'
@@ -83,6 +84,7 @@ interface NoteCardProps {
   note: NoteItem
   isNew: boolean
   isMasked: boolean
+  searchQuery: string
   isEditing: boolean
   isDragging: boolean
   isDragOver: boolean
@@ -99,6 +101,7 @@ const NoteCard = memo(function NoteCard({
   note,
   isNew,
   isMasked,
+  searchQuery,
   isEditing,
   isDragging,
   isDragOver,
@@ -164,7 +167,7 @@ const NoteCard = memo(function NoteCard({
                 className="truncate text-base font-bold text-foreground"
                 style={note.color ? { color: note.color } : undefined}
               >
-                {note.title || 'Untitled Note'}
+                <HighlightText text={note.title || 'Untitled Note'} query={searchQuery} />
               </h3>
               {isNew && (
                 <Badge
@@ -246,7 +249,7 @@ const NoteCard = memo(function NoteCard({
               )}
               aria-hidden={isMasked || isCollapsed}
             >
-              <FormattedText content={note.content} />
+              <FormattedText content={note.content} searchQuery={searchQuery} />
             </div>
           </div>
         </div>
@@ -272,6 +275,7 @@ export default function NotesPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const deferredQuery = useDeferredValue(searchQuery)
   const [filterMode, setFilterMode] = useState<'all' | 'pinned'>('all')
+  const [colorFilter, setColorFilter] = useState<string | null>(null)
 
   const [deletingNote, setDeletingNote] = useState<NoteItem | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -609,6 +613,8 @@ export default function NotesPage() {
     const q = deferredQuery.trim().toLowerCase()
     const list = notes.filter((n) => {
       if (filterMode === 'pinned' && !n.pinned) return false
+      if (colorFilter === 'default' && n.color) return false
+      if (colorFilter && colorFilter !== 'default' && n.color !== colorFilter) return false
       if (!q) return true
       const haystack = `${n.title} ${htmlToPlainText(n.content)}`.toLowerCase()
       return haystack.includes(q)
@@ -617,7 +623,7 @@ export default function NotesPage() {
     const pinned = list.filter((n) => n.pinned)
     const unpinned = list.filter((n) => !n.pinned)
     return [...pinned, ...unpinned]
-  }, [deferredQuery, filterMode, notes])
+  }, [colorFilter, deferredQuery, filterMode, notes])
 
   useLayoutEffect(() => {
     if (dragState) {
@@ -716,15 +722,11 @@ export default function NotesPage() {
       {/* Search & Filter */}
       {notes.length > 0 && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search notes by title or content..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-8 pl-8 text-xs"
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search notes by title or content..."
+          />
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
@@ -745,6 +747,29 @@ export default function NotesPage() {
               <Pin className="h-3 w-3" />
               <span>Pinned ({pinnedCount})</span>
             </Button>
+            <div className="flex h-8 items-center gap-1.5 rounded-md border bg-card px-2">
+              {NOTE_COLORS.map((c) => {
+                const value = c.hex || 'default'
+                const active = colorFilter === value
+                return (
+                  <AppTooltip key={c.id} content={active ? 'Clear color filter' : `Filter: ${c.label}`}>
+                    <button
+                      type="button"
+                      onClick={() => setColorFilter((prev) => (prev === value ? null : value))}
+                      aria-label={`Filter by ${c.label}`}
+                      aria-pressed={active}
+                      className={cn(
+                        'h-4 w-4 cursor-pointer rounded-full border transition-transform hover:scale-110',
+                        active &&
+                          'scale-110 ring-2 ring-primary ring-offset-2 ring-offset-background',
+                        !c.hex && 'bg-muted',
+                      )}
+                      style={c.hex ? { backgroundColor: c.hex } : undefined}
+                    />
+                  </AppTooltip>
+                )
+              })}
+            </div>
           </div>
         </div>
       )}
@@ -787,6 +812,7 @@ export default function NotesPage() {
               note={note}
               isNew={newNoteIds.has(note.id)}
               isMasked={Boolean(note.masked)}
+              searchQuery={deferredQuery}
               isEditing={dialogOpen && editingId === note.id}
               isDragging={dragState?.note.id === note.id}
               isDragOver={dragOverId === note.id}
@@ -814,6 +840,7 @@ export default function NotesPage() {
             note={dragState.note}
             isNew={dragState.isNew}
             isMasked={Boolean(dragState.note.masked)}
+            searchQuery={deferredQuery}
             isEditing={false}
             isDragging={false}
             isDragOver={false}

@@ -10,7 +10,6 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Search,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import { ClientOnboardingGuide } from '@/components/admin/ClientOnboardingGuide'
+import { SearchInput } from '@/components/common/SearchInput'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -508,15 +508,13 @@ export default function AdminPage() {
                 dedicated Supabase project.
               </CardDescription>
             </div>
-            <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search email, label, or URL..."
-                className="pl-8"
-              />
-            </div>
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="Search email, label, or URL..."
+              className="w-full flex-none sm:w-72"
+              inputClassName="h-9 text-sm"
+            />
           </div>
         </CardHeader>
 

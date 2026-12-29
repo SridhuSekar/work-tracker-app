@@ -4,11 +4,11 @@ import {
   Database,
   HardDrive,
   RefreshCw,
-  Search,
   Square,
   Table2,
   Trash2,
 } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
 import { ImagePreviewModal } from '@/components/growth-sheet/ImagePreviewModal'
 import { TaskDetailDialog } from '@/components/growth-sheet/TaskDetailDialog'
@@ -17,7 +17,6 @@ import { StorageSummaryCards } from '@/components/storage/StorageSummaryCards'
 import { StorageTasksList } from '@/components/storage/StorageTasksList'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -526,19 +525,15 @@ export default function StoragePage() {
               )}
 
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder={
-                      activeTab === 'files'
-                        ? 'Search file name, task title, or project...'
-                        : 'Search task title, ticket ID, project, or status...'
-                    }
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-8 pl-8 text-xs"
-                  />
-                </div>
+                <SearchInput
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder={
+                    activeTab === 'files'
+                      ? 'Search file name, task title, or project...'
+                      : 'Search task title, ticket ID, project, or status...'
+                  }
+                />
 
                 <div className="flex items-center gap-2">
                   {activeTab === 'files' ? (

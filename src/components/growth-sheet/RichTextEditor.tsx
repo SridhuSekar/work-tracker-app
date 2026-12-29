@@ -1,5 +1,15 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Bold, Italic, Link2, List, ListOrdered, RotateCcw, Table2, Underline } from 'lucide-react'
+import {
+  Bold,
+  Highlighter,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  RotateCcw,
+  Table2,
+  Underline,
+} from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +36,15 @@ const TEXT_COLOR_PRESETS = [
   { label: 'Light Gray', value: '#cbd5e1' },
   { label: 'White', value: '#ffffff' },
   { label: 'Black', value: '#000000' },
+]
+
+const HIGHLIGHT_COLOR_PRESETS = [
+  { label: 'Yellow', value: 'rgba(250, 204, 21, 0.35)' },
+  { label: 'Green', value: 'rgba(74, 222, 128, 0.3)' },
+  { label: 'Blue', value: 'rgba(96, 165, 250, 0.3)' },
+  { label: 'Pink', value: 'rgba(244, 114, 182, 0.3)' },
+  { label: 'Purple', value: 'rgba(192, 132, 252, 0.3)' },
+  { label: 'Orange', value: 'rgba(251, 146, 60, 0.32)' },
 ]
 
 interface RichTextEditorProps {
@@ -69,6 +88,8 @@ export const RichTextEditor = memo(function RichTextEditor({
   const savedRangeRef = useRef<Range | null>(null)
   const [activeTextColor, setActiveTextColor] = useState('#000000')
   const [colorMenuOpen, setColorMenuOpen] = useState(false)
+  const [activeHighlightColor, setActiveHighlightColor] = useState('rgba(250, 204, 21, 0.35)')
+  const [highlightMenuOpen, setHighlightMenuOpen] = useState(false)
   const [tableMenuOpen, setTableMenuOpen] = useState(false)
   const [tableRows, setTableRows] = useState(3)
   const [tableCols, setTableCols] = useState(3)
@@ -155,6 +176,26 @@ export const RichTextEditor = memo(function RichTextEditor({
     restoreSelection()
     document.execCommand('removeFormat', false)
     setColorMenuOpen(false)
+    emitChange()
+  }, [emitChange, restoreSelection])
+
+  const applyHighlightColor = useCallback(
+    (color: string) => {
+      restoreSelection()
+      document.execCommand('styleWithCSS', false, 'true')
+      document.execCommand('hiliteColor', false, color)
+      setActiveHighlightColor(color)
+      setHighlightMenuOpen(false)
+      emitChange()
+    },
+    [emitChange, restoreSelection],
+  )
+
+  const resetHighlightColor = useCallback(() => {
+    restoreSelection()
+    document.execCommand('styleWithCSS', false, 'true')
+    document.execCommand('hiliteColor', false, 'transparent')
+    setHighlightMenuOpen(false)
     emitChange()
   }, [emitChange, restoreSelection])
 
@@ -337,6 +378,64 @@ export const RichTextEditor = memo(function RichTextEditor({
                 />
               </label>
             </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu
+          open={highlightMenuOpen}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen) saveSelection()
+            setHighlightMenuOpen(nextOpen)
+          }}
+        >
+          <AppTooltip content="Highlight color">
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  saveSelection()
+                }}
+                className="flex cursor-pointer flex-col items-center justify-center rounded px-1.5 py-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                aria-label="Highlight color"
+              >
+                <Highlighter className="h-3 w-3" />
+                <span
+                  className="mt-0.5 h-1 w-3.5 rounded-full"
+                  style={{ backgroundColor: activeHighlightColor }}
+                />
+              </button>
+            </DropdownMenuTrigger>
+          </AppTooltip>
+          <DropdownMenuContent align="start" className="w-44 p-2.5">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-[11px] font-medium text-muted-foreground">Highlight</span>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={resetHighlightColor}
+                className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Clear
+              </button>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {HIGHLIGHT_COLOR_PRESETS.map((preset) => (
+                <button
+                  key={preset.value}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => applyHighlightColor(preset.value)}
+                  className={cn(
+                    'h-5 w-5 cursor-pointer rounded-full border border-border transition-transform hover:scale-110',
+                    activeHighlightColor === preset.value && 'ring-2 ring-primary ring-offset-1',
+                  )}
+                  style={{ backgroundColor: preset.value }}
+                  title={preset.label}
+                  aria-label={`Highlight ${preset.label}`}
+                />
+              ))}
+            </div>
+          </DropdownMenuContent>
         </DropdownMenu>
         <div className="mx-1 h-4 w-px bg-border" />
         <AppTooltip content="Bulleted list">

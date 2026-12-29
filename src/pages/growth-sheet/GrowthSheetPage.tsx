@@ -19,7 +19,6 @@ import {
   GitPullRequest,
   Pencil,
   Plus,
-  Search,
   Settings2,
   SlidersHorizontal,
   StickyNote,
@@ -30,6 +29,7 @@ import { AppTooltip } from '@/components/ui/tooltip'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
 import { HighlightText } from '@/components/common/HighlightText'
 import { ProjectIcon } from '@/components/common/ProjectIcon'
+import { SearchInput } from '@/components/common/SearchInput'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
 import { MonthlyNotesDialog } from '@/components/growth-sheet/MonthlyNotesDialog'
 import { StatusPill } from '@/components/growth-sheet/StatusPill'
@@ -45,7 +45,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -506,15 +505,11 @@ export default function GrowthSheetPage() {
       <Card>
         <CardContent className="flex flex-col gap-0 p-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2">
           <div className="flex w-full items-center gap-2 lg:min-w-[180px] lg:flex-1">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search title, ticket ID, comments..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-8 pl-8 text-xs"
-              />
-            </div>
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search title, ticket ID, comments..."
+            />
             <AppTooltip content={mobileFiltersOpen ? 'Hide filters' : 'Show filters'}>
               <Button
                 type="button"

@@ -1,17 +1,22 @@
 import { memo, useMemo } from 'react'
 import { cn } from '@/utils/cn'
-import { toEditorHtml } from '@/utils/richText'
+import { highlightSearchInHtml, toEditorHtml } from '@/utils/richText'
 
 interface FormattedTextProps {
   content: string
   className?: string
+  searchQuery?: string
 }
 
 export const FormattedText = memo(function FormattedText({
   content,
   className,
+  searchQuery,
 }: FormattedTextProps) {
-  const html = useMemo(() => toEditorHtml(content), [content])
+  const html = useMemo(
+    () => highlightSearchInHtml(toEditorHtml(content), searchQuery),
+    [content, searchQuery],
+  )
 
   return (
     <div

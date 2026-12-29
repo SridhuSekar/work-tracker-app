@@ -7,6 +7,7 @@ const ALLOWED_TAGS = new Set([
   'i',
   'u',
   's',
+  'mark',
   'ul',
   'ol',
   'li',
@@ -29,7 +30,7 @@ const ALLOWED_TAGS = new Set([
 ])
 
 const HTML_TAG_REGEX =
-  /<\/?(?:p|br|strong|b|em|i|u|s|ul|ol|li|a|code|pre|blockquote|h[1-6]|div|span|font|table|thead|tbody|tr|th|td)\b[^>]*>/i
+  /<\/?(?:p|br|strong|b|em|i|u|s|mark|ul|ol|li|a|code|pre|blockquote|h[1-6]|div|span|font|table|thead|tbody|tr|th|td)\b[^>]*>/i
 
 const SAFE_COLOR_REGEX =
   /^(#[0-9a-f]{3,6}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i
@@ -63,6 +64,10 @@ function wrapWithFormatting(node: Node, el: Element, doc: Document): Node {
   const rawColor = fontAttrColor || styleColor
   const safeColor = rawColor && SAFE_COLOR_REGEX.test(rawColor) ? rawColor : null
 
+  const styleBgColor = style.match(/(?:^|;)\s*background-color\s*:\s*([^;]+)/i)?.[1]?.trim()
+  const safeBgColor =
+    styleBgColor && SAFE_COLOR_REGEX.test(styleBgColor) ? styleBgColor : null
+
   if (isBold) {
     const strong = doc.createElement('strong')
     strong.appendChild(current)
@@ -78,12 +83,18 @@ function wrapWithFormatting(node: Node, el: Element, doc: Document): Node {
     u.appendChild(current)
     current = u
   }
-  if (safeColor) {
-    if (current.nodeType === Node.ELEMENT_NODE && current.nodeName.toLowerCase() === 'span') {
-      ;(current as HTMLElement).style.color = safeColor
-    } else {
-      const span = doc.createElement('span')
-      span.style.color = safeColor
+  if (safeColor || safeBgColor) {
+    const span =
+      current.nodeType === Node.ELEMENT_NODE && current.nodeName.toLowerCase() === 'span'
+        ? (current as HTMLElement)
+        : doc.createElement('span')
+    if (safeColor) span.style.color = safeColor
+    if (safeBgColor) {
+      span.style.backgroundColor = safeBgColor
+      span.style.borderRadius = '2px'
+      span.style.padding = '0 2px'
+    }
+    if (span !== current) {
       span.appendChild(current)
       current = span
     }
@@ -264,4 +275,54 @@ export function compactRichText(value?: string | null): string | null {
 
   const plain = htmlToPlainText(cleaned)
   return plain ? cleaned : null
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+export function highlightSearchInHtml(html: string, query?: string): string {
+  const trimmed = query?.trim() ?? ''
+  if (!html || !trimmed) return html
+
+  const parser = new DOMParser()
+  const doc = parser.parseFromString(html, 'text/html')
+  const regex = new RegExp(`(${escapeRegExp(trimmed)})`, 'gi')
+  const lower = trimmed.toLowerCase()
+
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+  const textNodes: Text[] = []
+  let current = walker.nextNode()
+  while (current) {
+    if (
+      current.nodeType === Node.TEXT_NODE &&
+      current.parentElement?.tagName.toLowerCase() !== 'mark'
+    ) {
+      textNodes.push(current as Text)
+    }
+    current = walker.nextNode()
+  }
+
+  for (const textNode of textNodes) {
+    const text = textNode.nodeValue ?? ''
+    if (!text) continue
+    const parts = text.split(regex)
+    if (parts.length <= 1) continue
+
+    const fragment = doc.createDocumentFragment()
+    for (const part of parts) {
+      if (!part) continue
+      if (part.toLowerCase() === lower) {
+        const mark = doc.createElement('mark')
+        mark.className = 'rounded-xs bg-amber-400/40 px-0.5 text-foreground'
+        mark.textContent = part
+        fragment.appendChild(mark)
+      } else {
+        fragment.appendChild(doc.createTextNode(part))
+      }
+    }
+    textNode.replaceWith(fragment)
+  }
+
+  return doc.body.innerHTML
 }
