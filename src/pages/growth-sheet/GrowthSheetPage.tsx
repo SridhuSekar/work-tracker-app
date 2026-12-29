@@ -11,7 +11,6 @@ import {
   AlertCircle,
   Check,
   ChevronDown,
-  ChevronRight,
   Copy,
   ExternalLink,
   Eye,
@@ -27,6 +26,7 @@ import {
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
+import { ExpandCollapseButton } from '@/components/common/ExpandCollapseButton'
 import { HighlightText } from '@/components/common/HighlightText'
 import { ProjectIcon } from '@/components/common/ProjectIcon'
 import { SearchInput } from '@/components/common/SearchInput'
@@ -447,23 +447,11 @@ export default function GrowthSheetPage() {
         </div>
 
         <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 w-full gap-1 px-1.5 text-[11px] sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
+          <ExpandCollapseButton
+            expanded={allVisibleExpanded}
             onClick={toggleAllDays}
-          >
-            {allVisibleExpanded ? (
-              <ChevronRight className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
-            ) : (
-              <ChevronDown className="h-3 w-3 shrink-0 sm:h-4 sm:w-4" />
-            )}
-            <span className="truncate sm:hidden">{allVisibleExpanded ? 'Collapse' : 'Expand'}</span>
-            <span className="hidden sm:inline">
-              {allVisibleExpanded ? 'Collapse All' : 'Expand All'}
-            </span>
-          </Button>
+            className="w-full px-1.5"
+          />
           <Button
             type="button"
             variant="outline"

@@ -10,8 +10,6 @@ import {
 } from 'react'
 import { format } from 'date-fns'
 import {
-  ChevronsDownUp,
-  ChevronsUpDown,
   Eye,
   EyeOff,
   Loader2,
@@ -22,6 +20,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
+import { ExpandCollapseButton } from '@/components/common/ExpandCollapseButton'
 import { HighlightText } from '@/components/common/HighlightText'
 import { SearchInput } from '@/components/common/SearchInput'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
@@ -145,7 +144,7 @@ const NoteCard = memo(function NoteCard({
           'scale-[1.03] cursor-grabbing select-none border-primary/50 bg-card opacity-90 shadow-2xl ring-1 ring-primary/30',
         isEditing && 'border-primary/60 ring-1 ring-primary/30',
         isDragging &&
-          'pointer-events-none sm:flex-none -mr-3.5 h-0 min-h-0 w-0 min-w-0 scale-75 overflow-hidden border-0 p-0 opacity-0 shadow-none sm:w-0 sm:min-w-0',
+          'pointer-events-none sm:flex-none -mr-2.5 h-0 min-h-0 w-0 min-w-0 scale-75 overflow-hidden border-0 p-0 opacity-0 shadow-none sm:w-0 sm:min-w-0',
         isDragOver &&
           !isDragging &&
           '-translate-y-1 scale-[1.02] border-primary bg-primary/[0.04] shadow-xl shadow-primary/20 ring-2 ring-primary/70',
@@ -678,7 +677,10 @@ export default function NotesPage() {
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Quick Notes</h1>
-            <Badge variant="secondary" className="text-xs">
+            <Badge
+              variant="outline"
+              className="border-primary/30 bg-primary/15 text-xs font-semibold text-primary"
+            >
               {notes.length}
             </Badge>
           </div>
@@ -689,23 +691,10 @@ export default function NotesPage() {
 
         <div className="flex shrink-0 items-center gap-2">
           {notes.length > 0 && (
-            <AppTooltip content={allCollapsed ? 'Expand all notes' : 'Collapse all notes'}>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => void handleToggleCollapseAll()}
-                aria-label={allCollapsed ? 'Expand all notes' : 'Collapse all notes'}
-                aria-expanded={!allCollapsed}
-              >
-                {allCollapsed ? (
-                  <ChevronsUpDown className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronsDownUp className="h-3.5 w-3.5" />
-                )}
-              </Button>
-            </AppTooltip>
+            <ExpandCollapseButton
+              expanded={!allCollapsed}
+              onClick={() => void handleToggleCollapseAll()}
+            />
           )}
           <Button
             type="button"
@@ -805,7 +794,7 @@ export default function NotesPage() {
           </CardContent>
         </Card>
       ) : (
-        <div ref={notesContainerRef} className="flex flex-wrap items-start gap-3.5">
+        <div ref={notesContainerRef} className="flex flex-wrap items-start gap-2.5">
           {filteredNotes.map((note) => (
             <NoteCard
               key={note.id}
