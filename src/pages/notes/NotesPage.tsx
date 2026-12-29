@@ -1,6 +1,18 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
-import { Loader2, Pencil, Pin, Plus, Search, StickyNote, Trash2 } from 'lucide-react'
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Eye,
+  EyeOff,
+  Loader2,
+  Pencil,
+  Pin,
+  Plus,
+  Search,
+  StickyNote,
+  Trash2,
+} from 'lucide-react'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
 import { ConfirmDialog } from '@/components/growth-sheet/ConfirmDialog'
 import { FormattedText } from '@/components/growth-sheet/FormattedText'
@@ -59,6 +71,7 @@ interface PendingDrag {
 interface NoteCardProps {
   note: NoteItem
   isNew: boolean
+  isMasked: boolean
   isEditing: boolean
   isDragging: boolean
   isDragOver: boolean
@@ -66,6 +79,7 @@ interface NoteCardProps {
   isFloating?: boolean
   onEdit: (note: NoteItem) => void
   onTogglePin: (note: NoteItem) => void
+  onToggleMask: (noteId: string) => void
   onDelete: (note: NoteItem) => void
   onPointerDown?: (note: NoteItem, isNew: boolean, e: React.PointerEvent<HTMLDivElement>) => void
 }
@@ -73,6 +87,7 @@ interface NoteCardProps {
 const NoteCard = memo(function NoteCard({
   note,
   isNew,
+  isMasked,
   isEditing,
   isDragging,
   isDragOver,
@@ -80,6 +95,7 @@ const NoteCard = memo(function NoteCard({
   isFloating = false,
   onEdit,
   onTogglePin,
+  onToggleMask,
   onDelete,
   onPointerDown,
 }: NoteCardProps) {
@@ -93,19 +109,23 @@ const NoteCard = memo(function NoteCard({
     [note.created_at, note.updated_at],
   )
 
+  const isCollapsed = note.collapsed ?? true
+
   return (
     <Card
       data-note-id={isFloating ? undefined : note.id}
       style={
         note.color
-          ? {
+          ? ({
+              '--note-color': note.color,
               borderTopColor: note.color,
               borderTopWidth: '3px',
-            }
+            } as React.CSSProperties)
           : undefined
       }
       className={cn(
-        'group mb-4 break-inside-avoid flex w-full min-w-0 flex-col transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-primary/40 hover:shadow-md',
+        'group mb-4 break-inside-avoid flex w-full min-w-0 flex-col transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md',
+        note.color ? 'hover:border-(--note-color)/60' : 'hover:border-primary/40',
         isFloating &&
           'mb-0 scale-[1.03] cursor-grabbing select-none border-primary/50 bg-card opacity-90 shadow-2xl ring-1 ring-primary/30',
         isEditing && 'border-primary/60 ring-1 ring-primary/30',
@@ -117,7 +137,7 @@ const NoteCard = memo(function NoteCard({
         isJustDropped && 'border-emerald-500/70 ring-2 ring-emerald-500/40 shadow-md',
       )}
     >
-      <CardContent className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
+      <CardContent className={cn('flex flex-1 flex-col p-3.5 sm:p-4', isCollapsed ? 'gap-0' : 'gap-2.5')}>
         <div className="flex items-start justify-between gap-2">
           <div
             onPointerDown={isFloating ? undefined : (e) => onPointerDown?.(note, isNew, e)}
@@ -147,6 +167,19 @@ const NoteCard = memo(function NoteCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+            <AppTooltip content={isMasked ? 'Show note' : 'Mask note'}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn('h-7 w-7', isMasked && 'text-primary')}
+                onClick={() => onToggleMask(note.id)}
+                aria-label={isMasked ? 'Show note' : 'Mask note'}
+                aria-pressed={isMasked}
+              >
+                {isMasked ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              </Button>
+            </AppTooltip>
             <AppTooltip content={note.pinned ? 'Unpin note' : 'Pin note'}>
               <Button
                 type="button"
@@ -187,8 +220,23 @@ const NoteCard = memo(function NoteCard({
           </div>
         </div>
 
-        <div className="max-h-[70vh] select-text overflow-auto pr-1 text-xs sm:text-sm">
-          <FormattedText content={note.content} />
+        <div
+          className={cn(
+            'grid transition-[grid-template-rows] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)]',
+            isCollapsed ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]',
+          )}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div
+              className={cn(
+                'notes-hover-scroll max-h-[70vh] overflow-auto pr-1 text-xs transition-[filter,opacity] duration-200 sm:text-sm',
+                isMasked ? 'pointer-events-none select-none opacity-60 blur-[6px]' : 'select-text',
+              )}
+              aria-hidden={isMasked || isCollapsed}
+            >
+              <FormattedText content={note.content} />
+            </div>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -215,6 +263,51 @@ export default function NotesPage() {
 
   const [deletingNote, setDeletingNote] = useState<NoteItem | null>(null)
   const [deleting, setDeleting] = useState(false)
+
+  const handleToggleMaskNote = useCallback(
+    async (noteId: string) => {
+      try {
+        const nextNotes = notes.map((n) => (n.id === noteId ? { ...n, masked: !n.masked } : n))
+        await updatePreferences({ notes: nextNotes })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update note visibility'
+        showToast({ title: 'Could not update note', description: msg, variant: 'error' })
+      }
+    },
+    [notes, showToast, updatePreferences],
+  )
+
+  const allCollapsed = useMemo(
+    () => notes.length > 0 && notes.every((n) => n.collapsed ?? true),
+    [notes],
+  )
+
+  const handleToggleCollapseNote = useCallback(
+    async (noteId: string) => {
+      try {
+        const nextNotes = notes.map((n) =>
+          n.id === noteId ? { ...n, collapsed: !(n.collapsed ?? true) } : n,
+        )
+        await updatePreferences({ notes: nextNotes })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to update note state'
+        showToast({ title: 'Could not update note', description: msg, variant: 'error' })
+      }
+    },
+    [notes, showToast, updatePreferences],
+  )
+
+  const handleToggleCollapseAll = useCallback(async () => {
+    if (notes.length === 0) return
+    const nextCollapsed = !allCollapsed
+    try {
+      const nextNotes = notes.map((n) => ({ ...n, collapsed: nextCollapsed }))
+      await updatePreferences({ notes: nextNotes })
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to update note state'
+      showToast({ title: 'Could not update notes', description: msg, variant: 'error' })
+    }
+  }, [allCollapsed, notes, showToast, updatePreferences])
   const [dragState, setDragState] = useState<DragState | null>(null)
   const [dragOverId, setDragOverId] = useState<string | null>(null)
   const [justDroppedId, setJustDroppedId] = useState<string | null>(null)
@@ -296,6 +389,7 @@ export default function NotesPage() {
               title: title.trim() || 'Untitled Note',
               content,
               pinned: false,
+              collapsed: true,
               color: color || undefined,
               created_at: nowIso,
               updated_at: nowIso,
@@ -317,7 +411,12 @@ export default function NotesPage() {
   const handleTogglePin = useCallback(
     async (note: NoteItem) => {
       try {
-        const nextNotes = notes.map((n) => (n.id === note.id ? { ...n, pinned: !n.pinned } : n))
+        const nextPinned = !note.pinned
+        const nextNotes = notes.map((n) =>
+          n.id === note.id
+            ? { ...n, pinned: nextPinned, ...(nextPinned ? { collapsed: true } : {}) }
+            : n,
+        )
         await updatePreferences({ notes: nextNotes })
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Failed to update note'
@@ -438,7 +537,15 @@ export default function NotesPage() {
     }
 
     const onPointerEnd = (e: PointerEvent) => {
+      const pending = pendingDragRef.current
       pendingDragRef.current = null
+      if (pending) {
+        if (e.type === 'pointerup') {
+          void handleToggleCollapseNote(pending.note.id)
+        }
+        return
+      }
+
       const active = dragStateRef.current
       if (!active) return
 
@@ -461,7 +568,7 @@ export default function NotesPage() {
       window.removeEventListener('pointerup', onPointerEnd)
       window.removeEventListener('pointercancel', onPointerEnd)
     }
-  }, [reorderNotes])
+  }, [handleToggleCollapseNote, reorderNotes])
 
   const filteredNotes = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase()
@@ -503,15 +610,36 @@ export default function NotesPage() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          size="sm"
-          className="h-8 shrink-0 gap-1.5 px-3 text-xs"
-          onClick={openNewNote}
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>New Note</span>
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {notes.length > 0 && (
+            <AppTooltip content={allCollapsed ? 'Expand all notes' : 'Collapse all notes'}>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => void handleToggleCollapseAll()}
+                aria-label={allCollapsed ? 'Expand all notes' : 'Collapse all notes'}
+                aria-expanded={!allCollapsed}
+              >
+                {allCollapsed ? (
+                  <ChevronsUpDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronsDownUp className="h-3.5 w-3.5" />
+                )}
+              </Button>
+            </AppTooltip>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            className="h-8 shrink-0 gap-1.5 px-3 text-xs"
+            onClick={openNewNote}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New Note</span>
+          </Button>
+        </div>
       </div>
 
       {/* Search & Filter */}
@@ -587,12 +715,14 @@ export default function NotesPage() {
               key={note.id}
               note={note}
               isNew={newNoteIds.has(note.id)}
+              isMasked={Boolean(note.masked)}
               isEditing={dialogOpen && editingId === note.id}
               isDragging={dragState?.note.id === note.id}
               isDragOver={dragOverId === note.id}
               isJustDropped={justDroppedId === note.id}
               onEdit={handleEditNote}
               onTogglePin={(n) => void handleTogglePin(n)}
+              onToggleMask={(id) => void handleToggleMaskNote(id)}
               onDelete={setDeletingNote}
               onPointerDown={handleCardPointerDown}
             />
@@ -612,6 +742,7 @@ export default function NotesPage() {
           <NoteCard
             note={dragState.note}
             isNew={dragState.isNew}
+            isMasked={Boolean(dragState.note.masked)}
             isEditing={false}
             isDragging={false}
             isDragOver={false}
@@ -619,6 +750,7 @@ export default function NotesPage() {
             isFloating
             onEdit={handleEditNote}
             onTogglePin={(n) => void handleTogglePin(n)}
+            onToggleMask={(id) => void handleToggleMaskNote(id)}
             onDelete={setDeletingNote}
           />
         </div>

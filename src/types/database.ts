@@ -13,6 +13,8 @@ export interface NoteItem {
   title: string
   content: string
   pinned?: boolean
+  masked?: boolean
+  collapsed?: boolean
   color?: string
   created_at: string
   updated_at: string

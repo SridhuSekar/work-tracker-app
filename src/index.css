@@ -381,3 +381,26 @@ html.dark .rich-text-content a,
 html.dark .rich-text-content a * {
   color: #60a5fa !important;
 }
+
+/* Show scrollbar inside Quick Notes cards only on hover without layout shift */
+.notes-hover-scroll {
+  scrollbar-color: transparent transparent;
+}
+
+.notes-hover-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+
+.group:hover .notes-hover-scroll,
+.notes-hover-scroll:hover {
+  scrollbar-color: color-mix(in oklch, var(--foreground) 20%, transparent) transparent;
+}
+
+.group:hover .notes-hover-scroll::-webkit-scrollbar-thumb,
+.notes-hover-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--foreground) 20%, transparent);
+}
+
+.notes-hover-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklch, var(--foreground) 34%, transparent);
+}
