@@ -91,9 +91,51 @@ function wrapWithFormatting(node: Node, el: Element, doc: Document): Node {
   return current
 }
 
-function sanitizeNode(node: Node, doc: Document): Node | null {
+const URL_SPLIT_REGEX = /(https?:\/\/[^\s<]+)/g
+
+function createTextOrLinkFragment(text: string, doc: Document): Node {
+  if (!/(https?:\/\/[^\s<]+)/.test(text)) {
+    return doc.createTextNode(text)
+  }
+
+  const fragment = doc.createDocumentFragment()
+  let lastIndex = 0
+  for (const match of text.matchAll(URL_SPLIT_REGEX)) {
+    const idx = match.index ?? 0
+    if (idx > lastIndex) {
+      fragment.appendChild(doc.createTextNode(text.slice(lastIndex, idx)))
+    }
+    const rawUrl = match[0]
+    const cleanUrl = rawUrl.replace(/[.,;:!?)]+$/, '')
+    const trailing = rawUrl.slice(cleanUrl.length)
+
+    if (/^https?:\/\//i.test(cleanUrl)) {
+      const a = doc.createElement('a')
+      a.setAttribute('href', cleanUrl)
+      a.setAttribute('target', '_blank')
+      a.setAttribute('rel', 'noopener noreferrer')
+      a.textContent = cleanUrl
+      fragment.appendChild(a)
+    } else {
+      fragment.appendChild(doc.createTextNode(cleanUrl))
+    }
+
+    if (trailing) {
+      fragment.appendChild(doc.createTextNode(trailing))
+    }
+    lastIndex = idx + rawUrl.length
+  }
+
+  if (lastIndex < text.length) {
+    fragment.appendChild(doc.createTextNode(text.slice(lastIndex)))
+  }
+  return fragment
+}
+
+function sanitizeNode(node: Node, doc: Document, skipAutoLink = false): Node | null {
   if (node.nodeType === Node.TEXT_NODE) {
-    return doc.createTextNode(node.textContent ?? '')
+    const text = node.textContent ?? ''
+    return skipAutoLink ? doc.createTextNode(text) : createTextOrLinkFragment(text, doc)
   }
   if (node.nodeType !== Node.ELEMENT_NODE) {
     return null
@@ -109,7 +151,7 @@ function sanitizeNode(node: Node, doc: Document): Node | null {
   if (!ALLOWED_TAGS.has(tag)) {
     const fragment = doc.createDocumentFragment()
     for (const child of Array.from(el.childNodes)) {
-      const cleanChild = sanitizeNode(child, doc)
+      const cleanChild = sanitizeNode(child, doc, skipAutoLink)
       if (cleanChild) fragment.appendChild(cleanChild)
     }
     return wrapWithFormatting(fragment, el, doc)
@@ -125,8 +167,9 @@ function sanitizeNode(node: Node, doc: Document): Node | null {
     }
   }
 
+  const childSkipAutoLink = skipAutoLink || tag === 'a' || tag === 'code' || tag === 'pre'
   for (const child of Array.from(el.childNodes)) {
-    const cleanChild = sanitizeNode(child, doc)
+    const cleanChild = sanitizeNode(child, doc, childSkipAutoLink)
     if (cleanChild) cleanEl.appendChild(cleanChild)
   }
 

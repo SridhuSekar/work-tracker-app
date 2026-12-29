@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Bold, Italic, List, ListOrdered, RotateCcw, Table2, Underline } from 'lucide-react'
+import { Bold, Italic, Link2, List, ListOrdered, RotateCcw, Table2, Underline } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -168,6 +168,51 @@ export const RichTextEditor = memo(function RichTextEditor({
     [emitChange, restoreSelection],
   )
 
+  const toggleLink = useCallback(() => {
+    const el = editorRef.current
+    const sel = window.getSelection()
+    if (!el || !sel || sel.rangeCount === 0) return
+
+    const range = sel.getRangeAt(0)
+    if (!el.contains(range.commonAncestorContainer)) return
+
+    const startEl =
+      range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.commonAncestorContainer as Element)
+        : range.commonAncestorContainer.parentElement
+    const existingAnchor = startEl?.closest('a')
+
+    if (existingAnchor && el.contains(existingAnchor)) {
+      const textNode = document.createTextNode(existingAnchor.textContent ?? '')
+      existingAnchor.replaceWith(textNode)
+      const nextRange = document.createRange()
+      nextRange.selectNodeContents(textNode)
+      sel.removeAllRanges()
+      sel.addRange(nextRange)
+      emitChange()
+      return
+    }
+
+    const selectedText = range.toString().trim()
+    if (!/^(https?:\/\/|www\.)\S+$/i.test(selectedText)) return
+
+    const anchor = document.createElement('a')
+    anchor.href = /^https?:\/\//i.test(selectedText) ? selectedText : `https://${selectedText}`
+    anchor.target = '_blank'
+    anchor.rel = 'noopener noreferrer'
+    anchor.textContent = selectedText
+
+    range.deleteContents()
+    range.insertNode(anchor)
+
+    const after = document.createRange()
+    after.setStartAfter(anchor)
+    after.collapse(true)
+    sel.removeAllRanges()
+    sel.addRange(after)
+    emitChange()
+  }, [emitChange])
+
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     const html = e.clipboardData.getData('text/html')
     if (html) {
@@ -316,6 +361,18 @@ export const RichTextEditor = memo(function RichTextEditor({
             <ListOrdered className="h-3.5 w-3.5" />
           </button>
         </AppTooltip>
+        <div className="mx-1 h-4 w-px bg-border" />
+        <AppTooltip content="Toggle link">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={toggleLink}
+            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="Toggle link"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+          </button>
+        </AppTooltip>
         {allowTable && (
           <>
             <div className="mx-1 h-4 w-px bg-border" />
@@ -409,10 +466,10 @@ export const RichTextEditor = memo(function RichTextEditor({
           onKeyUp={saveSelection}
           onPaste={handlePaste}
           className={cn(
-            'max-h-72 w-full overflow-y-auto px-3 py-2.5 text-sm leading-relaxed outline-none wrap-break-word',
+            'rich-text-content max-h-72 w-full overflow-y-auto px-3 py-2.5 text-sm leading-relaxed outline-none wrap-break-word',
             '[&_p]:my-1 [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5',
             '[&_strong]:font-bold [&_b]:font-bold [&_em]:italic [&_i]:italic',
-            '[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2',
+            '[&_a]:font-medium [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:break-all',
             '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs',
             '[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs',
             '[&_th]:border [&_th]:border-border [&_th]:bg-muted/60 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold',

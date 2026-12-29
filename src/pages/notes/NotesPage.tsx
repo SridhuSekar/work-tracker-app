@@ -1,4 +1,4 @@
-import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react'
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { Loader2, Pencil, Pin, Plus, Search, StickyNote, Trash2 } from 'lucide-react'
 import { CopyLinkButton } from '@/components/common/CopyLinkButton'
@@ -33,20 +33,55 @@ const NOTE_COLORS = [
   { id: 'rose', label: 'Rose', hex: '#f43f5e' },
 ] as const
 
+const NEW_NOTE_WINDOW_MS = 24 * 60 * 60 * 1000
+const DRAG_THRESHOLD_PX = 6
+
+interface DragState {
+  note: NoteItem
+  isNew: boolean
+  width: number
+  offsetX: number
+  offsetY: number
+  x: number
+  y: number
+}
+
+interface PendingDrag {
+  note: NoteItem
+  isNew: boolean
+  width: number
+  offsetX: number
+  offsetY: number
+  startX: number
+  startY: number
+}
+
 interface NoteCardProps {
   note: NoteItem
+  isNew: boolean
   isEditing: boolean
+  isDragging: boolean
+  isDragOver: boolean
+  isJustDropped: boolean
+  isFloating?: boolean
   onEdit: (note: NoteItem) => void
   onTogglePin: (note: NoteItem) => void
   onDelete: (note: NoteItem) => void
+  onPointerDown?: (note: NoteItem, isNew: boolean, e: React.PointerEvent<HTMLDivElement>) => void
 }
 
 const NoteCard = memo(function NoteCard({
   note,
+  isNew,
   isEditing,
+  isDragging,
+  isDragOver,
+  isJustDropped,
+  isFloating = false,
   onEdit,
   onTogglePin,
   onDelete,
+  onPointerDown,
 }: NoteCardProps) {
   const plainText = useMemo(() => htmlToPlainText(note.content), [note.content])
   const copyPayload = useMemo(
@@ -60,6 +95,7 @@ const NoteCard = memo(function NoteCard({
 
   return (
     <Card
+      data-note-id={isFloating ? undefined : note.id}
       style={
         note.color
           ? {
@@ -69,23 +105,48 @@ const NoteCard = memo(function NoteCard({
           : undefined
       }
       className={cn(
-        'flex flex-col transition-colors hover:border-primary/40',
+        'group mb-4 break-inside-avoid flex w-full min-w-0 flex-col transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-primary/40 hover:shadow-md',
+        isFloating &&
+          'mb-0 scale-[1.03] cursor-grabbing select-none border-primary/50 bg-card opacity-90 shadow-2xl ring-1 ring-primary/30',
         isEditing && 'border-primary/60 ring-1 ring-primary/30',
+        isDragging &&
+          'pointer-events-none mb-0 h-0 min-h-0 scale-75 overflow-hidden border-0 p-0 opacity-0 shadow-none',
+        isDragOver &&
+          !isDragging &&
+          '-translate-y-1 scale-[1.02] border-primary bg-primary/[0.04] shadow-xl shadow-primary/20 ring-2 ring-primary/70',
+        isJustDropped && 'border-emerald-500/70 ring-2 ring-emerald-500/40 shadow-md',
       )}
     >
       <CardContent className="flex flex-1 flex-col gap-2.5 p-3.5 sm:p-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
+          <div
+            onPointerDown={isFloating ? undefined : (e) => onPointerDown?.(note, isNew, e)}
+            className={cn(
+              'min-w-0 flex-1 select-none',
+              !isFloating && 'cursor-grab active:cursor-grabbing',
+            )}
+          >
             <div className="flex items-center gap-1.5">
               {note.pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-primary text-primary" />}
-              <h3 className="truncate text-sm font-semibold text-foreground">
+              <h3
+                className="truncate text-base font-bold text-foreground"
+                style={note.color ? { color: note.color } : undefined}
+              >
                 {note.title || 'Untitled Note'}
               </h3>
+              {isNew && (
+                <Badge
+                  variant="secondary"
+                  className="shrink-0 bg-emerald-500/15 px-1.5 py-0 text-[10px] font-semibold text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400"
+                >
+                  New
+                </Badge>
+              )}
             </div>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{formattedDate}</p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
             <AppTooltip content={note.pinned ? 'Unpin note' : 'Pin note'}>
               <Button
                 type="button"
@@ -126,7 +187,7 @@ const NoteCard = memo(function NoteCard({
           </div>
         </div>
 
-        <div className="max-h-60 overflow-auto pr-1 text-xs sm:text-sm">
+        <div className="max-h-[70vh] select-text overflow-auto pr-1 text-xs sm:text-sm">
           <FormattedText content={note.content} />
         </div>
       </CardContent>
@@ -146,6 +207,7 @@ export default function NotesPage() {
   const [content, setContent] = useState('')
   const [color, setColor] = useState('')
   const [saving, setSaving] = useState(false)
+  const [mountNow] = useState(() => Date.now())
 
   const [searchQuery, setSearchQuery] = useState('')
   const deferredQuery = useDeferredValue(searchQuery)
@@ -153,6 +215,31 @@ export default function NotesPage() {
 
   const [deletingNote, setDeletingNote] = useState<NoteItem | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [dragState, setDragState] = useState<DragState | null>(null)
+  const [dragOverId, setDragOverId] = useState<string | null>(null)
+  const [justDroppedId, setJustDroppedId] = useState<string | null>(null)
+  const dropTimerRef = useRef<number | null>(null)
+  const pendingDragRef = useRef<PendingDrag | null>(null)
+  const dragStateRef = useRef<DragState | null>(null)
+  const dragOverIdRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (dropTimerRef.current) window.clearTimeout(dropTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!dragState) return
+    const prevUserSelect = document.body.style.userSelect
+    const prevCursor = document.body.style.cursor
+    document.body.style.userSelect = 'none'
+    document.body.style.cursor = 'grabbing'
+    return () => {
+      document.body.style.userSelect = prevUserSelect
+      document.body.style.cursor = prevCursor
+    }
+  }, [dragState])
 
   const resetDialog = useCallback(() => {
     setDialogOpen(false)
@@ -257,6 +344,125 @@ export default function NotesPage() {
     }
   }
 
+  const reorderNotes = useCallback(
+    async (sourceId: string, targetId: string) => {
+      if (!sourceId || sourceId === targetId) return
+      const fromIdx = notes.findIndex((n) => n.id === sourceId)
+      const toIdx = notes.findIndex((n) => n.id === targetId)
+      if (fromIdx === -1 || toIdx === -1) return
+
+      const reordered = [...notes]
+      const [moved] = reordered.splice(fromIdx, 1)
+      const targetNote = notes[toIdx]
+      reordered.splice(toIdx, 0, {
+        ...moved,
+        pinned: Boolean(targetNote.pinned),
+      })
+
+      setJustDroppedId(sourceId)
+      if (dropTimerRef.current) window.clearTimeout(dropTimerRef.current)
+      dropTimerRef.current = window.setTimeout(() => {
+        setJustDroppedId(null)
+      }, 450)
+
+      try {
+        await updatePreferences({ notes: reordered })
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to reorder notes'
+        showToast({ title: 'Could not reorder notes', description: msg, variant: 'error' })
+      }
+    },
+    [notes, showToast, updatePreferences],
+  )
+
+  const handleCardPointerDown = useCallback(
+    (note: NoteItem, isNew: boolean, e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      const target = e.target as HTMLElement
+      if (target.closest('button, a, input, textarea, [role="button"]')) return
+
+      const cardEl = e.currentTarget.closest<HTMLElement>('[data-note-id]') ?? e.currentTarget
+      const rect = cardEl.getBoundingClientRect()
+      pendingDragRef.current = {
+        note,
+        isNew,
+        width: rect.width,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        startX: e.clientX,
+        startY: e.clientY,
+      }
+    },
+    [],
+  )
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const pending = pendingDragRef.current
+      if (pending) {
+        const dist = Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY)
+        if (dist <= DRAG_THRESHOLD_PX) return
+
+        window.getSelection()?.removeAllRanges()
+        const nextDrag: DragState = {
+          note: pending.note,
+          isNew: pending.isNew,
+          width: pending.width,
+          offsetX: pending.offsetX,
+          offsetY: pending.offsetY,
+          x: e.clientX,
+          y: e.clientY,
+        }
+        pendingDragRef.current = null
+        dragStateRef.current = nextDrag
+        setDragState(nextDrag)
+        return
+      }
+
+      const active = dragStateRef.current
+      if (!active) return
+
+      const nextDrag = { ...active, x: e.clientX, y: e.clientY }
+      dragStateRef.current = nextDrag
+      setDragState(nextDrag)
+
+      const hit = document
+        .elementFromPoint(e.clientX, e.clientY)
+        ?.closest<HTMLElement>('[data-note-id]')
+      const hitId = hit?.dataset.noteId ?? null
+      const nextOverId = hitId && hitId !== active.note.id ? hitId : null
+      if (dragOverIdRef.current !== nextOverId) {
+        dragOverIdRef.current = nextOverId
+        setDragOverId(nextOverId)
+      }
+    }
+
+    const onPointerEnd = (e: PointerEvent) => {
+      pendingDragRef.current = null
+      const active = dragStateRef.current
+      if (!active) return
+
+      const targetId = dragOverIdRef.current
+      dragStateRef.current = null
+      dragOverIdRef.current = null
+      setDragState(null)
+      setDragOverId(null)
+
+      if (e.type === 'pointerup' && targetId && targetId !== active.note.id) {
+        void reorderNotes(active.note.id, targetId)
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerEnd)
+    window.addEventListener('pointercancel', onPointerEnd)
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerEnd)
+      window.removeEventListener('pointercancel', onPointerEnd)
+    }
+  }, [reorderNotes])
+
   const filteredNotes = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase()
     const list = notes.filter((n) => {
@@ -266,26 +472,34 @@ export default function NotesPage() {
       return haystack.includes(q)
     })
 
-    return [...list].sort((a, b) => {
-      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
-      return (b.updated_at || b.created_at).localeCompare(a.updated_at || a.created_at)
-    })
+    const pinned = list.filter((n) => n.pinned)
+    const unpinned = list.filter((n) => !n.pinned)
+    return [...pinned, ...unpinned]
   }, [deferredQuery, filterMode, notes])
 
   const pinnedCount = useMemo(() => notes.filter((n) => n.pinned).length, [notes])
+
+  const newNoteIds = useMemo(() => {
+    const recentIds = [...notes]
+      .filter((n) => mountNow - new Date(n.created_at).getTime() < NEW_NOTE_WINDOW_MS)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 5)
+      .map((n) => n.id)
+    return new Set(recentIds)
+  }, [mountNow, notes])
 
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-2 sm:items-center">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Notes</h1>
+            <h1 className="text-lg font-semibold tracking-tight sm:text-2xl">Quick Notes</h1>
             <Badge variant="secondary" className="text-xs">
               {notes.length}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground sm:text-sm">
-            Capture ideas, tables, and quick references synced across your devices.
+            Your mind is for having ideas, not holding them — capture thoughts, tables, and sparks here.
           </p>
         </div>
 
@@ -367,17 +581,46 @@ export default function NotesPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
           {filteredNotes.map((note) => (
             <NoteCard
               key={note.id}
               note={note}
+              isNew={newNoteIds.has(note.id)}
               isEditing={dialogOpen && editingId === note.id}
+              isDragging={dragState?.note.id === note.id}
+              isDragOver={dragOverId === note.id}
+              isJustDropped={justDroppedId === note.id}
               onEdit={handleEditNote}
               onTogglePin={(n) => void handleTogglePin(n)}
               onDelete={setDeletingNote}
+              onPointerDown={handleCardPointerDown}
             />
           ))}
+        </div>
+      )}
+
+      {dragState && (
+        <div
+          className="pointer-events-none fixed z-50"
+          style={{
+            left: dragState.x - dragState.offsetX,
+            top: dragState.y - dragState.offsetY,
+            width: dragState.width,
+          }}
+        >
+          <NoteCard
+            note={dragState.note}
+            isNew={dragState.isNew}
+            isEditing={false}
+            isDragging={false}
+            isDragOver={false}
+            isJustDropped={false}
+            isFloating
+            onEdit={handleEditNote}
+            onTogglePin={(n) => void handleTogglePin(n)}
+            onDelete={setDeletingNote}
+          />
         </div>
       )}
 
@@ -388,7 +631,7 @@ export default function NotesPage() {
           if (!open) resetDialog()
         }}
       >
-        <DialogContent className="flex max-h-[90vh] w-[95vw] max-w-4xl flex-col gap-0 overflow-hidden p-0">
+        <DialogContent className="flex max-h-[94vh] w-[96vw] max-w-6xl flex-col gap-0 overflow-hidden p-0">
           <DialogHeader className="shrink-0 border-b px-4 py-3 sm:px-6 sm:py-4">
             <DialogTitle className="text-base sm:text-lg">
               {editingId ? 'Edit Note' : 'New Note'}
@@ -404,7 +647,8 @@ export default function NotesPage() {
                 placeholder="Note title..."
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="h-9 flex-1 text-sm font-medium"
+                style={color ? { color } : undefined}
+                className="h-9 flex-1 text-base font-bold"
               />
               <div className="flex items-center gap-1.5">
                 <span className="text-[11px] text-muted-foreground">Color:</span>
@@ -434,7 +678,7 @@ export default function NotesPage() {
               value={content}
               onChange={setContent}
               placeholder="Write your note..."
-              minHeightClass="min-h-[260px] max-h-[48vh]"
+              minHeightClass="min-h-[360px] sm:min-h-[460px] max-h-[64vh]"
               allowTable
             />
           </div>

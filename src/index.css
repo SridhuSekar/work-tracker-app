@@ -330,3 +330,54 @@ html.dark[data-has-bg='true'] [role='dialog'] .bg-secondary {
   background-color: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.14);
 }
+
+/* Adaptive rich-text colors: keep dark text readable in dark mode and light text readable in light mode */
+html.dark .rich-text-content :is(
+  [style*='color: rgb(0, 0, 0)' i],
+  [style*='color:#000' i],
+  [style*='color: #000' i],
+  [style*='color: black' i],
+  [style*='color:black' i],
+  [style*='color: rgb(15, 23, 42)' i],
+  [style*='color: rgb(17, 24, 39)' i],
+  [style*='color: rgb(30, 41, 59)' i],
+  font[color='#000000' i],
+  font[color='#000' i],
+  font[color='black' i]
+) {
+  color: var(--foreground) !important;
+}
+
+html:not(.dark) .rich-text-content :is(
+  [style*='color: rgb(255, 255, 255)' i],
+  [style*='color:#fff' i],
+  [style*='color: #fff' i],
+  [style*='color: white' i],
+  [style*='color:white' i],
+  [style*='color: rgb(248, 250, 252)' i],
+  [style*='color: rgb(241, 245, 249)' i],
+  font[color='#ffffff' i],
+  font[color='#fff' i],
+  font[color='white' i]
+) {
+  color: var(--foreground) !important;
+}
+
+html:not(.dark) .rich-text-content :is(
+  [style*='color: rgb(203, 213, 225)' i],
+  [style*='color:#cbd5e1' i],
+  [style*='color: #cbd5e1' i],
+  font[color='#cbd5e1' i]
+) {
+  color: #334155 !important;
+}
+
+.rich-text-content a,
+.rich-text-content a * {
+  color: #2563eb !important;
+}
+
+html.dark .rich-text-content a,
+html.dark .rich-text-content a * {
+  color: #60a5fa !important;
+}
