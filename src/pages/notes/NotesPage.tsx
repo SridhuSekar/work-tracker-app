@@ -1,4 +1,13 @@
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { format } from 'date-fns'
 import {
   ChevronsDownUp,
@@ -126,13 +135,14 @@ const NoteCard = memo(function NoteCard({
           : undefined
       }
       className={cn(
-        'group mb-4 break-inside-avoid flex w-full min-w-0 flex-col transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md',
+        'group flex w-full min-w-0 flex-col transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-md',
+        !isFloating && 'sm:flex-auto sm:w-fit sm:min-w-[180px]',
         note.color ? 'hover:border-(--note-color)/60' : 'hover:border-primary/40',
         isFloating &&
-          'mb-0 scale-[1.03] cursor-grabbing select-none border-primary/50 bg-card opacity-90 shadow-2xl ring-1 ring-primary/30',
+          'scale-[1.03] cursor-grabbing select-none border-primary/50 bg-card opacity-90 shadow-2xl ring-1 ring-primary/30',
         isEditing && 'border-primary/60 ring-1 ring-primary/30',
         isDragging &&
-          'pointer-events-none mb-0 h-0 min-h-0 scale-75 overflow-hidden border-0 p-0 opacity-0 shadow-none',
+          'pointer-events-none sm:flex-none -mr-3.5 h-0 min-h-0 w-0 min-w-0 scale-75 overflow-hidden border-0 p-0 opacity-0 shadow-none sm:w-0 sm:min-w-0',
         isDragOver &&
           !isDragging &&
           '-translate-y-1 scale-[1.02] border-primary bg-primary/[0.04] shadow-xl shadow-primary/20 ring-2 ring-primary/70',
@@ -266,17 +276,24 @@ export default function NotesPage() {
   const [deletingNote, setDeletingNote] = useState<NoteItem | null>(null)
   const [deleting, setDeleting] = useState(false)
 
-  const handleToggleMaskNote = useCallback(
-    async (noteId: string) => {
+  const saveNotesUpdate = useCallback(
+    async (nextNotes: NoteItem[], errorTitle = 'Could not update note') => {
       try {
-        const nextNotes = notes.map((n) => (n.id === noteId ? { ...n, masked: !n.masked } : n))
         await updatePreferences({ notes: nextNotes })
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to update note visibility'
-        showToast({ title: 'Could not update note', description: msg, variant: 'error' })
+        const msg = err instanceof Error ? err.message : 'Failed to update note'
+        showToast({ title: errorTitle, description: msg, variant: 'error' })
       }
     },
-    [notes, showToast, updatePreferences],
+    [showToast, updatePreferences],
+  )
+
+  const handleToggleMaskNote = useCallback(
+    (noteId: string) =>
+      saveNotesUpdate(
+        notes.map((n) => (n.id === noteId ? { ...n, masked: !n.masked } : n)),
+      ),
+    [notes, saveNotesUpdate],
   )
 
   const allCollapsed = useMemo(
@@ -285,31 +302,21 @@ export default function NotesPage() {
   )
 
   const handleToggleCollapseNote = useCallback(
-    async (noteId: string) => {
-      try {
-        const nextNotes = notes.map((n) =>
-          n.id === noteId ? { ...n, collapsed: !(n.collapsed ?? true) } : n,
-        )
-        await updatePreferences({ notes: nextNotes })
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to update note state'
-        showToast({ title: 'Could not update note', description: msg, variant: 'error' })
-      }
-    },
-    [notes, showToast, updatePreferences],
+    (noteId: string) =>
+      saveNotesUpdate(
+        notes.map((n) => (n.id === noteId ? { ...n, collapsed: !(n.collapsed ?? true) } : n)),
+      ),
+    [notes, saveNotesUpdate],
   )
 
-  const handleToggleCollapseAll = useCallback(async () => {
+  const handleToggleCollapseAll = useCallback(() => {
     if (notes.length === 0) return
     const nextCollapsed = !allCollapsed
-    try {
-      const nextNotes = notes.map((n) => ({ ...n, collapsed: nextCollapsed }))
-      await updatePreferences({ notes: nextNotes })
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to update note state'
-      showToast({ title: 'Could not update notes', description: msg, variant: 'error' })
-    }
-  }, [allCollapsed, notes, showToast, updatePreferences])
+    return saveNotesUpdate(
+      notes.map((n) => ({ ...n, collapsed: nextCollapsed })),
+      'Could not update notes',
+    )
+  }, [allCollapsed, notes, saveNotesUpdate])
   const [dragState, setDragState] = useState<DragState | null>(null)
   const [dragOverId, setDragOverId] = useState<string | null>(null)
   const [justDroppedId, setJustDroppedId] = useState<string | null>(null)
@@ -317,6 +324,19 @@ export default function NotesPage() {
   const pendingDragRef = useRef<PendingDrag | null>(null)
   const dragStateRef = useRef<DragState | null>(null)
   const dragOverIdRef = useRef<string | null>(null)
+  const notesContainerRef = useRef<HTMLDivElement>(null)
+  const prevRectsRef = useRef<Map<string, DOMRect>>(new Map())
+
+  const captureCardRects = useCallback(() => {
+    const container = notesContainerRef.current
+    if (!container) return
+    const nextMap = new Map<string, DOMRect>()
+    container.querySelectorAll<HTMLElement>('[data-note-id]').forEach((el) => {
+      const id = el.dataset.noteId
+      if (id) nextMap.set(id, el.getBoundingClientRect())
+    })
+    prevRectsRef.current = nextMap
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -414,21 +434,27 @@ export default function NotesPage() {
   }
 
   const handleTogglePin = useCallback(
-    async (note: NoteItem) => {
-      try {
-        const nextPinned = !note.pinned
-        const nextNotes = notes.map((n) =>
-          n.id === note.id
-            ? { ...n, pinned: nextPinned, ...(nextPinned ? { collapsed: true } : {}) }
-            : n,
-        )
-        await updatePreferences({ notes: nextNotes })
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Failed to update note'
-        showToast({ title: 'Could not update note', description: msg, variant: 'error' })
+    (note: NoteItem) => {
+      captureCardRects()
+      const nextPinned = !note.pinned
+      const nextNotes = nextPinned
+        ? [
+            { ...note, pinned: true, collapsed: true },
+            ...notes.filter((n) => n.id !== note.id),
+          ]
+        : notes.map((n) => (n.id === note.id ? { ...n, pinned: false } : n))
+
+      if (nextPinned) {
+        setJustDroppedId(note.id)
+        if (dropTimerRef.current) window.clearTimeout(dropTimerRef.current)
+        dropTimerRef.current = window.setTimeout(() => {
+          setJustDroppedId(null)
+        }, 450)
       }
+
+      return saveNotesUpdate(nextNotes)
     },
-    [notes, showToast, updatePreferences],
+    [captureCardRects, notes, saveNotesUpdate],
   )
 
   const handleConfirmDelete = async () => {
@@ -593,6 +619,42 @@ export default function NotesPage() {
     return [...pinned, ...unpinned]
   }, [deferredQuery, filterMode, notes])
 
+  useLayoutEffect(() => {
+    if (dragState) {
+      prevRectsRef.current.clear()
+      return
+    }
+    const prevRects = prevRectsRef.current
+    const container = notesContainerRef.current
+    if (prevRects.size === 0 || !container) return
+    prevRectsRef.current = new Map()
+
+    container.querySelectorAll<HTMLElement>('[data-note-id]').forEach((el) => {
+      const id = el.dataset.noteId
+      if (!id) return
+      const prev = prevRects.get(id)
+      if (!prev) return
+      const next = el.getBoundingClientRect()
+      const dx = prev.left - next.left
+      const dy = prev.top - next.top
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+
+      el.style.transition = 'none'
+      el.style.transform = `translate(${dx}px, ${dy}px)`
+      void el.offsetWidth
+
+      window.requestAnimationFrame(() => {
+        el.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)'
+        el.style.transform = ''
+        const cleanup = () => {
+          el.style.transition = ''
+          el.removeEventListener('transitionend', cleanup)
+        }
+        el.addEventListener('transitionend', cleanup)
+      })
+    })
+  }, [dragState, filteredNotes])
+
   const pinnedCount = useMemo(() => notes.filter((n) => n.pinned).length, [notes])
 
   const newNoteIds = useMemo(() => {
@@ -718,7 +780,7 @@ export default function NotesPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+        <div ref={notesContainerRef} className="flex flex-wrap items-start gap-3.5">
           {filteredNotes.map((note) => (
             <NoteCard
               key={note.id}
