@@ -51,6 +51,7 @@ const DRAG_THRESHOLD_PX = 6
 interface DragState {
   note: NoteItem
   isNew: boolean
+  pointerId: number
   width: number
   offsetX: number
   offsetY: number
@@ -61,6 +62,7 @@ interface DragState {
 interface PendingDrag {
   note: NoteItem
   isNew: boolean
+  pointerId: number
   width: number
   offsetX: number
   offsetY: number
@@ -142,7 +144,7 @@ const NoteCard = memo(function NoteCard({
           <div
             onPointerDown={isFloating ? undefined : (e) => onPointerDown?.(note, isNew, e)}
             className={cn(
-              'min-w-0 flex-1 select-none',
+              'min-w-0 flex-1 touch-none select-none',
               !isFloating && 'cursor-grab active:cursor-grabbing',
             )}
           >
@@ -326,11 +328,14 @@ export default function NotesPage() {
     if (!dragState) return
     const prevUserSelect = document.body.style.userSelect
     const prevCursor = document.body.style.cursor
+    const prevOverscroll = document.documentElement.style.overscrollBehavior
     document.body.style.userSelect = 'none'
     document.body.style.cursor = 'grabbing'
+    document.documentElement.style.overscrollBehavior = 'none'
     return () => {
       document.body.style.userSelect = prevUserSelect
       document.body.style.cursor = prevCursor
+      document.documentElement.style.overscrollBehavior = prevOverscroll
     }
   }, [dragState])
 
@@ -485,6 +490,7 @@ export default function NotesPage() {
       pendingDragRef.current = {
         note,
         isNew,
+        pointerId: e.pointerId,
         width: rect.width,
         offsetX: e.clientX - rect.left,
         offsetY: e.clientY - rect.top,
@@ -499,6 +505,7 @@ export default function NotesPage() {
     const onPointerMove = (e: PointerEvent) => {
       const pending = pendingDragRef.current
       if (pending) {
+        if (e.pointerId !== pending.pointerId) return
         const dist = Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY)
         if (dist <= DRAG_THRESHOLD_PX) return
 
@@ -506,6 +513,7 @@ export default function NotesPage() {
         const nextDrag: DragState = {
           note: pending.note,
           isNew: pending.isNew,
+          pointerId: pending.pointerId,
           width: pending.width,
           offsetX: pending.offsetX,
           offsetY: pending.offsetY,
@@ -519,7 +527,7 @@ export default function NotesPage() {
       }
 
       const active = dragStateRef.current
-      if (!active) return
+      if (!active || e.pointerId !== active.pointerId) return
 
       const nextDrag = { ...active, x: e.clientX, y: e.clientY }
       dragStateRef.current = nextDrag
@@ -538,8 +546,9 @@ export default function NotesPage() {
 
     const onPointerEnd = (e: PointerEvent) => {
       const pending = pendingDragRef.current
-      pendingDragRef.current = null
       if (pending) {
+        if (e.pointerId !== pending.pointerId) return
+        pendingDragRef.current = null
         if (e.type === 'pointerup') {
           void handleToggleCollapseNote(pending.note.id)
         }
@@ -547,7 +556,7 @@ export default function NotesPage() {
       }
 
       const active = dragStateRef.current
-      if (!active) return
+      if (!active || e.pointerId !== active.pointerId) return
 
       const targetId = dragOverIdRef.current
       dragStateRef.current = null
