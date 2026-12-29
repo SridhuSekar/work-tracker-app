@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef } from 'react'
 import { PanelLeftClose } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { AppBrand } from '@/components/common/AppBrand'
 import { AppLogo } from '@/components/common/AppLogo'
 import { AppTooltip } from '@/components/ui/tooltip'
 import { useAuth } from '@/contexts/AuthContext'
@@ -72,17 +73,11 @@ export const Sidebar = memo(function Sidebar({ collapsed, onToggleCollapse }: Si
       >
         <div
           className={cn(
-            'flex items-center gap-2.5 overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            'overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
             collapsed ? 'pointer-events-none max-w-0 opacity-0' : 'max-w-45 opacity-100',
           )}
         >
-          <AppLogo className="h-9 w-9 shrink-0" />
-          <div>
-            <p className="text-[15px] font-bold leading-none tracking-tight not-dark:text-slate-600 dark:text-slate-300">
-              Work Tracker
-            </p>
-            <p className="mt-1 text-xs font-semibold leading-none text-primary">Growth Sheet</p>
-          </div>
+          <AppBrand logoClassName="h-9 w-9 sm:h-9 sm:w-9" />
         </div>
 
         <AppTooltip content={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} side="bottom">

@@ -12,8 +12,8 @@ import {
   User,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { AppBrand } from '@/components/common/AppBrand'
 import { AppInstallDialog } from '@/components/common/AppInstallDialog'
-import { AppLogo } from '@/components/common/AppLogo'
 import { Button } from '@/components/ui/button'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import {
@@ -96,9 +96,11 @@ export function Header({ className }: HeaderProps = {}) {
       )}
     >
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-        <div className="inline-flex h-9 w-9 shrink-0 items-center justify-center p-0.5 lg:hidden">
-          <AppLogo className="h-7 w-7" />
-        </div>
+        <AppBrand
+          className="gap-2 lg:hidden"
+          logoClassName="h-7 w-7 sm:h-8 sm:w-8"
+          textClassName={cn((isReportsPage || isGrowthSheetPage) && 'hidden sm:block')}
+        />
 
         {isReportsPage ? (
           <DateRangePicker

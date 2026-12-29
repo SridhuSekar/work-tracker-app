@@ -84,6 +84,7 @@ interface NoteCardProps {
   isNew: boolean
   isMasked: boolean
   searchQuery: string
+  isActive: boolean
   isEditing: boolean
   isDragging: boolean
   isDragOver: boolean
@@ -93,6 +94,7 @@ interface NoteCardProps {
   onTogglePin: (note: NoteItem) => void
   onToggleMask: (noteId: string) => void
   onDelete: (note: NoteItem) => void
+  onSelect: (noteId: string) => void
   onPointerDown?: (note: NoteItem, isNew: boolean, e: React.PointerEvent<HTMLDivElement>) => void
 }
 
@@ -101,6 +103,7 @@ const NoteCard = memo(function NoteCard({
   isNew,
   isMasked,
   searchQuery,
+  isActive,
   isEditing,
   isDragging,
   isDragOver,
@@ -110,6 +113,7 @@ const NoteCard = memo(function NoteCard({
   onTogglePin,
   onToggleMask,
   onDelete,
+  onSelect,
   onPointerDown,
 }: NoteCardProps) {
   const plainText = useMemo(() => htmlToPlainText(note.content), [note.content])
@@ -127,6 +131,7 @@ const NoteCard = memo(function NoteCard({
   return (
     <Card
       data-note-id={isFloating ? undefined : note.id}
+      onClick={isFloating ? undefined : () => onSelect(note.id)}
       style={
         note.color
           ? ({
@@ -161,9 +166,11 @@ const NoteCard = memo(function NoteCard({
             )}
           >
             <div className="flex flex-wrap items-center gap-1.5">
-              {note.pinned && <Pin className="h-3.5 w-3.5 shrink-0 fill-primary text-primary" />}
+              {note.pinned && (
+                <Pin className="h-3 w-3 shrink-0 fill-primary text-primary sm:h-3.5 sm:w-3.5" />
+              )}
               <h3
-                className="truncate text-base font-bold text-foreground"
+                className="truncate text-sm font-bold text-foreground sm:text-base"
                 style={note.color ? { color: note.color } : undefined}
               >
                 <HighlightText text={note.title || 'Untitled Note'} query={searchQuery} />
@@ -171,27 +178,40 @@ const NoteCard = memo(function NoteCard({
               {isNew && (
                 <Badge
                   variant="secondary"
-                  className="shrink-0 bg-emerald-500/15 px-1.5 py-0 text-[10px] font-semibold text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400"
+                  className="shrink-0 bg-emerald-500/15 px-1 py-0 text-[9px] font-semibold text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400 sm:px-1.5 sm:text-[10px]"
                 >
                   New
                 </Badge>
               )}
             </div>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{formattedDate}</p>
+            <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-[11px]">
+              {formattedDate}
+            </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+          <div
+            className={cn(
+              'flex shrink-0 items-center gap-0.5 transition-opacity duration-150',
+              isActive
+                ? 'pointer-events-auto opacity-100'
+                : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100',
+            )}
+          >
             <AppTooltip content={isMasked ? 'Show note' : 'Mask note'}>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={cn('h-7 w-7', isMasked && 'text-primary')}
+                className={cn('h-6 w-6 sm:h-7 sm:w-7', isMasked && 'text-primary')}
                 onClick={() => onToggleMask(note.id)}
                 aria-label={isMasked ? 'Show note' : 'Mask note'}
                 aria-pressed={isMasked}
               >
-                {isMasked ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {isMasked ? (
+                  <EyeOff className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                ) : (
+                  <Eye className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                )}
               </Button>
             </AppTooltip>
             <AppTooltip content={note.pinned ? 'Unpin note' : 'Pin note'}>
@@ -199,11 +219,11 @@ const NoteCard = memo(function NoteCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={cn('h-7 w-7', note.pinned && 'text-primary')}
+                className={cn('h-6 w-6 sm:h-7 sm:w-7', note.pinned && 'text-primary')}
                 onClick={() => onTogglePin(note)}
                 aria-label={note.pinned ? 'Unpin note' : 'Pin note'}
               >
-                <Pin className={cn('h-3.5 w-3.5', note.pinned && 'fill-current')} />
+                <Pin className={cn('h-3 w-3 sm:h-3.5 sm:w-3.5', note.pinned && 'fill-current')} />
               </Button>
             </AppTooltip>
             <CopyLinkButton url={copyPayload} label="note" />
@@ -212,11 +232,11 @@ const NoteCard = memo(function NoteCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="h-6 w-6 sm:h-7 sm:w-7"
                 onClick={() => onEdit(note)}
                 aria-label="Edit note"
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </Button>
             </AppTooltip>
             <AppTooltip content="Delete note">
@@ -224,11 +244,11 @@ const NoteCard = memo(function NoteCard({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-destructive hover:text-destructive"
+                className="h-6 w-6 text-destructive hover:text-destructive sm:h-7 sm:w-7"
                 onClick={() => onDelete(note)}
                 aria-label="Delete note"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </Button>
             </AppTooltip>
           </div>
@@ -278,6 +298,18 @@ export default function NotesPage() {
 
   const [deletingNote, setDeletingNote] = useState<NoteItem | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [activeCardId, setActiveCardId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null
+      if (!target?.closest('[data-note-id]')) {
+        setActiveCardId(null)
+      }
+    }
+    window.addEventListener('pointerdown', handleOutsidePointerDown)
+    return () => window.removeEventListener('pointerdown', handleOutsidePointerDown)
+  }, [])
 
   const saveNotesUpdate = useCallback(
     async (nextNotes: NoteItem[], errorTitle = 'Could not update note') => {
@@ -727,7 +759,7 @@ export default function NotesPage() {
               type="button"
               variant={filterMode === 'all' ? 'default' : 'outline'}
               size="sm"
-              className="h-8 min-w-[88px] justify-center px-3 text-xs"
+              className="h-8 justify-center px-2.5 text-[11px] sm:min-w-[88px] sm:px-3 sm:text-xs"
               onClick={() => setFilterMode('all')}
             >
               All ({notes.length})
@@ -736,13 +768,13 @@ export default function NotesPage() {
               type="button"
               variant={filterMode === 'pinned' ? 'default' : 'outline'}
               size="sm"
-              className="h-8 min-w-[88px] justify-center gap-1 px-3 text-xs"
+              className="h-8 justify-center gap-1 px-2.5 text-[11px] sm:min-w-[88px] sm:px-3 sm:text-xs"
               onClick={() => setFilterMode('pinned')}
             >
               <Pin className="h-3 w-3" />
               <span>Pinned ({pinnedCount})</span>
             </Button>
-            <div className="flex h-8 items-center gap-1.5 rounded-md border bg-card px-2">
+            <div className="ml-auto flex h-8 items-center gap-1.5 rounded-md border bg-card px-2 sm:ml-0">
               {NOTE_COLORS.map((c) => {
                 const value = c.hex || 'default'
                 const active = colorFilter === value
@@ -754,7 +786,7 @@ export default function NotesPage() {
                       aria-label={`Filter by ${c.label}`}
                       aria-pressed={active}
                       className={cn(
-                        'h-4 w-4 cursor-pointer rounded-full border transition-transform hover:scale-110',
+                        'h-3.5 w-3.5 cursor-pointer rounded-full border transition-transform hover:scale-110 sm:h-4 sm:w-4',
                         active &&
                           'scale-110 ring-2 ring-primary ring-offset-2 ring-offset-background',
                         !c.hex && 'bg-muted',
@@ -808,6 +840,7 @@ export default function NotesPage() {
               isNew={newNoteIds.has(note.id)}
               isMasked={Boolean(note.masked)}
               searchQuery={deferredQuery}
+              isActive={activeCardId === note.id}
               isEditing={dialogOpen && editingId === note.id}
               isDragging={dragState?.note.id === note.id}
               isDragOver={dragOverId === note.id}
@@ -816,6 +849,7 @@ export default function NotesPage() {
               onTogglePin={(n) => void handleTogglePin(n)}
               onToggleMask={(id) => void handleToggleMaskNote(id)}
               onDelete={setDeletingNote}
+              onSelect={setActiveCardId}
               onPointerDown={handleCardPointerDown}
             />
           ))}
@@ -836,6 +870,7 @@ export default function NotesPage() {
             isNew={dragState.isNew}
             isMasked={Boolean(dragState.note.masked)}
             searchQuery={deferredQuery}
+            isActive={false}
             isEditing={false}
             isDragging={false}
             isDragOver={false}
@@ -845,6 +880,7 @@ export default function NotesPage() {
             onTogglePin={(n) => void handleTogglePin(n)}
             onToggleMask={(id) => void handleToggleMaskNote(id)}
             onDelete={setDeletingNote}
+            onSelect={setActiveCardId}
           />
         </div>
       )}
