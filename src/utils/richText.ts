@@ -20,10 +20,16 @@ const ALLOWED_TAGS = new Set([
   'h4',
   'div',
   'span',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
 ])
 
 const HTML_TAG_REGEX =
-  /<\/?(?:p|br|strong|b|em|i|u|s|ul|ol|li|a|code|pre|blockquote|h[1-6]|div|span|font)\b[^>]*>/i
+  /<\/?(?:p|br|strong|b|em|i|u|s|ul|ol|li|a|code|pre|blockquote|h[1-6]|div|span|font|table|thead|tbody|tr|th|td)\b[^>]*>/i
 
 const SAFE_COLOR_REGEX =
   /^(#[0-9a-f]{3,6}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\))$/i
@@ -98,22 +104,6 @@ function sanitizeNode(node: Node, doc: Document): Node | null {
 
   if (tag === 'script' || tag === 'style') {
     return null
-  }
-
-  // Convert Google Sheets / Excel table rows into paragraphs so rows stay separated
-  if (tag === 'tr') {
-    const p = doc.createElement('p')
-    const cells = Array.from(el.children)
-    cells.forEach((cell, idx) => {
-      if (idx > 0) p.appendChild(doc.createTextNode(' '))
-      const cellFragment = doc.createDocumentFragment()
-      for (const child of Array.from(cell.childNodes)) {
-        const cleanChild = sanitizeNode(child, doc)
-        if (cleanChild) cellFragment.appendChild(cleanChild)
-      }
-      p.appendChild(wrapWithFormatting(cellFragment, cell, doc))
-    })
-    return wrapWithFormatting(p, el, doc)
   }
 
   if (!ALLOWED_TAGS.has(tag)) {

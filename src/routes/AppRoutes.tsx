@@ -31,6 +31,7 @@ function lazyWithRetry<T extends ComponentType<unknown>>(
 
 const DashboardPage = lazyWithRetry(() => import('@/pages/dashboard/DashboardPage'))
 const GrowthSheetPage = lazyWithRetry(() => import('@/pages/growth-sheet/GrowthSheetPage'))
+const NotesPage = lazyWithRetry(() => import('@/pages/notes/NotesPage'))
 const ReportsPage = lazyWithRetry(() => import('@/pages/reports/ReportsPage'))
 const StoragePage = lazyWithRetry(() => import('@/pages/storage/StoragePage'))
 const SettingsPage = lazyWithRetry(() => import('@/pages/settings/SettingsPage'))
@@ -72,6 +73,7 @@ export function AppRoutes() {
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/growth-sheet" element={<GrowthSheetPage />} />
+            <Route path="/notes" element={<NotesPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/storage" element={<StoragePage />} />
             <Route path="/settings" element={<SettingsPage />} />

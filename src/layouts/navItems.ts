@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Settings,
   ShieldCheck,
+  StickyNote,
   Table2,
   type LucideIcon,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ export interface NavItem {
 const BASE_NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', mobileLabel: 'Dashboard', icon: LayoutDashboard },
   { to: '/growth-sheet', label: 'Growth Sheet', mobileLabel: 'Sheet', icon: Table2 },
+  { to: '/notes', label: 'Notes', mobileLabel: 'Notes', icon: StickyNote },
   { to: '/reports', label: 'Reports', mobileLabel: 'Reports', icon: FileBarChart2 },
   { to: '/storage', label: 'Storage', mobileLabel: 'Storage', icon: HardDrive },
 ]

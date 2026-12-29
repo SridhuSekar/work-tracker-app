@@ -1,6 +1,7 @@
 export const LANDING_PAGE_OPTIONS = [
   { value: '/dashboard', label: 'Dashboard' },
   { value: '/growth-sheet', label: 'Growth Sheet' },
+  { value: '/notes', label: 'Notes' },
   { value: '/reports', label: 'Reports' },
   { value: '/settings', label: 'Settings' },
   { value: '/admin', label: 'Admin', adminOnly: true },

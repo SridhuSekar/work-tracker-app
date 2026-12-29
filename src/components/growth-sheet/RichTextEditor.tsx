@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Bold, Italic, List, ListOrdered, RotateCcw, Underline } from 'lucide-react'
+import { Bold, Italic, List, ListOrdered, RotateCcw, Table2, Underline } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,6 +34,26 @@ interface RichTextEditorProps {
   placeholder?: string
   minHeightClass?: string
   focusKey?: number
+  allowTable?: boolean
+}
+
+const TABLE_PRESETS = [
+  { rows: 2, cols: 2 },
+  { rows: 3, cols: 3 },
+  { rows: 3, cols: 4 },
+  { rows: 4, cols: 4 },
+  { rows: 4, cols: 5 },
+] as const
+
+function buildTableHtml(rows: number, cols: number): string {
+  const safeRows = Math.max(1, Math.min(20, rows))
+  const safeCols = Math.max(1, Math.min(10, cols))
+  const headers = Array.from({ length: safeCols }, (_, c) => `<th>Header ${c + 1}</th>`).join('')
+  const bodyRows = Array.from({ length: Math.max(1, safeRows - 1) }, () => {
+    const cells = Array.from({ length: safeCols }, () => '<td>&nbsp;</td>').join('')
+    return `<tr>${cells}</tr>`
+  }).join('')
+  return `<table><thead><tr>${headers}</tr></thead><tbody>${bodyRows}</tbody></table><p><br></p>`
 }
 
 export const RichTextEditor = memo(function RichTextEditor({
@@ -42,12 +62,16 @@ export const RichTextEditor = memo(function RichTextEditor({
   placeholder,
   minHeightClass = 'min-h-[110px]',
   focusKey,
+  allowTable = false,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const isInternalChange = useRef(false)
   const savedRangeRef = useRef<Range | null>(null)
   const [activeTextColor, setActiveTextColor] = useState('#000000')
   const [colorMenuOpen, setColorMenuOpen] = useState(false)
+  const [tableMenuOpen, setTableMenuOpen] = useState(false)
+  const [tableRows, setTableRows] = useState(3)
+  const [tableCols, setTableCols] = useState(3)
 
   useEffect(() => {
     const el = editorRef.current
@@ -103,7 +127,7 @@ export const RichTextEditor = memo(function RichTextEditor({
     const text = (el.textContent ?? '').trim()
     const html = el.innerHTML
     isInternalChange.current = true
-    onChange(text === '' && !/<(ul|ol|li|img)\b/i.test(html) ? '' : html)
+    onChange(text === '' && !/<(ul|ol|li|img|table)\b/i.test(html) ? '' : html)
   }, [onChange])
 
   const runCommand = useCallback(
@@ -133,6 +157,16 @@ export const RichTextEditor = memo(function RichTextEditor({
     setColorMenuOpen(false)
     emitChange()
   }, [emitChange, restoreSelection])
+
+  const insertTable = useCallback(
+    (rows: number, cols: number) => {
+      restoreSelection()
+      document.execCommand('insertHTML', false, buildTableHtml(rows, cols))
+      setTableMenuOpen(false)
+      emitChange()
+    },
+    [emitChange, restoreSelection],
+  )
 
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     const html = e.clipboardData.getData('text/html')
@@ -282,6 +316,82 @@ export const RichTextEditor = memo(function RichTextEditor({
             <ListOrdered className="h-3.5 w-3.5" />
           </button>
         </AppTooltip>
+        {allowTable && (
+          <>
+            <div className="mx-1 h-4 w-px bg-border" />
+            <DropdownMenu
+              open={tableMenuOpen}
+              onOpenChange={(open) => {
+                if (open) saveSelection()
+                setTableMenuOpen(open)
+              }}
+            >
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    saveSelection()
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  aria-label="Insert table"
+                  title="Insert table"
+                >
+                  <Table2 className="h-3.5 w-3.5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="start"
+                className="w-56 p-2.5"
+                onCloseAutoFocus={(e) => e.preventDefault()}
+              >
+                <p className="mb-2 text-[11px] font-medium text-muted-foreground">Insert Table</p>
+                <div className="mb-2.5 flex flex-wrap gap-1.5">
+                  {TABLE_PRESETS.map((preset) => (
+                    <button
+                      key={`${preset.rows}x${preset.cols}`}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => insertTable(preset.rows, preset.cols)}
+                      className="cursor-pointer rounded border bg-muted/40 px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10"
+                    >
+                      {preset.rows}×{preset.cols}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5 border-t pt-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={tableRows}
+                    onChange={(e) => setTableRows(Math.max(1, Number(e.target.value) || 1))}
+                    className="h-7 w-14 rounded border bg-background px-1.5 text-xs"
+                    aria-label="Table rows"
+                  />
+                  <span className="text-xs text-muted-foreground">×</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={tableCols}
+                    onChange={(e) => setTableCols(Math.max(1, Number(e.target.value) || 1))}
+                    className="h-7 w-14 rounded border bg-background px-1.5 text-xs"
+                    aria-label="Table columns"
+                  />
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => insertTable(tableRows, tableCols)}
+                    className="ml-auto cursor-pointer rounded bg-primary px-2.5 py-1 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+                  >
+                    Insert
+                  </button>
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        )}
       </div>
 
       <div className="relative">
@@ -304,6 +414,9 @@ export const RichTextEditor = memo(function RichTextEditor({
             '[&_strong]:font-bold [&_b]:font-bold [&_em]:italic [&_i]:italic',
             '[&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2',
             '[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs',
+            '[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs',
+            '[&_th]:border [&_th]:border-border [&_th]:bg-muted/60 [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold',
+            '[&_td]:border [&_td]:border-border [&_td]:px-2.5 [&_td]:py-1.5',
             minHeightClass,
           )}
         />

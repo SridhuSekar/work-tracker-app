@@ -8,6 +8,16 @@ export interface MonthlyNote {
   updated_at: string
 }
 
+export interface NoteItem {
+  id: string
+  title: string
+  content: string
+  pinned?: boolean
+  color?: string
+  created_at: string
+  updated_at: string
+}
+
 export interface UserPreferences {
   accent_color?: string
   theme?: 'light' | 'dark' | 'system'
@@ -20,6 +30,7 @@ export interface UserPreferences {
   default_project?: string
   default_labels?: string[]
   monthly_notes?: Record<string, MonthlyNote[]>
+  notes?: NoteItem[]
 }
 
 export interface Profile {
